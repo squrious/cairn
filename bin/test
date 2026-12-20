@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# bashunit stores snapshots relative to the current directory: it runs from the
+# repo root, with paths relative to it.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Not `realpath --relative-to`: macOS doesn't have it.
+relative_to_root() {
+  local abs
+  if [[ -d "${1}" ]]; then
+    abs="$(cd "${1}" && pwd)"
+  else
+    abs="$(cd "$(dirname "${1}")" && pwd)/$(basename "${1}")"
+  fi
+
+  if [[ "${abs}" == "${root}" ]]; then
+    echo "."
+  else
+    echo "${abs#"${root}/"}"
+  fi
+}
+
+# A bare package name stands for its tests ("core" maps to core/tests). An
+# existing path wins, so a directory named like a package keeps working.
+resolve_arg() {
+  local arg="${1}"
+
+  if [[ -e "${arg}" ]]; then
+    relative_to_root "${arg}"
+  elif [[ "${arg}" == "core" && -d "${root}/core/tests" ]]; then
+    echo "core/tests"
+  elif [[ -d "${root}/packages/${arg}/tests" ]]; then
+    echo "packages/${arg}/tests"
+  else
+    relative_to_root "${arg}"
+  fi
+}
+
+args=()
+for arg in "$@"; do
+  args+=("$(resolve_arg "${arg}")")
+done
+
+cd "${root}"
+
+if (( ${#args[@]} > 0 )); then
+  paths=("${args[@]}")
+else
+  # Absent directories are skipped: an unmatched glob stays literal.
+  paths=()
+  for dir in tests core/tests packages/*/tests; do
+    [[ -d "${dir}" ]] && paths+=("${dir}")
+  done
+fi
+
+# The pinned tools' directories go first on PATH: calling them directly is
+# faster than through mise's shims.
+if command -v mise >/dev/null 2>&1 && mise_dirs="$(mise bin-paths 2>/dev/null)"; then
+  tool_path=""
+  while IFS= read -r dir; do
+    [[ -n "${dir}" ]] && tool_path+="${dir}:"
+  done <<< "${mise_dirs}"
+  PATH="${tool_path}${PATH}"
+fi
+
+# Only what the tools need to start reaches the suite, so no host setting
+# leaks into a test. An unset variable stays unset.
+kept=()
+for name in PATH HOME TERM TMPDIR; do
+  [[ -v "${name}" ]] && kept+=("${name}=${!name}")
+done
+
+if ! command -v bashunit >/dev/null 2>&1; then
+  echo "bin/test: bashunit not found on PATH: run \`mise install\` (see CONTRIBUTING.md)" >&2
+  exit 1
+fi
+
+exec env -i "${kept[@]}" bashunit --boot tests/bootstrap.sh "${paths[@]}"

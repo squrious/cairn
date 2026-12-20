@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: bin/release <x.y.z>
+# Prepares a release on main: sets the version, dates the changelog, runs the
+# tests and the lint, commits and tags. It never pushes: pushing the tag is
+# what publishes (.github/workflows/release.yml).
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+die() {
+  echo "bin/release: ${1}" >&2
+  exit 1
+}
+
+# is_newer <version> <than>
+is_newer() {
+  local -a new old
+  IFS=. read -ra new <<< "${1}"
+  IFS=. read -ra old <<< "${2}"
+
+  local i
+  for i in 0 1 2; do
+    if (( new[i] != old[i] )); then
+      (( new[i] > old[i] ))
+      return
+    fi
+  done
+  return 1
+}
+
+# set_version <current> <new>
+set_version() {
+  local core; core="$(<core/cairn.sh)"
+  local from="__CAIRN_VERSION=\"${1}\"" to="__CAIRN_VERSION=\"${2}\""
+
+  [[ "${core}" == *"${from}"* ]] || die "no '${from}' in core/cairn.sh"
+  printf '%s\n' "${core/"${from}"/${to}}" > core/cairn.sh
+}
+
+# date_changelog <version>
+#
+# Turns the Unreleased section into the version's, under a new empty one, and
+# updates the links at the bottom.
+date_changelog() {
+  local today; printf -v today '%(%F)T' -1
+  local line content="" linked=no
+
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    if [[ "${line}" == "## [Unreleased]" ]]; then
+      line+=$'\n\n'"## [${1}] - ${today}"
+    elif [[ "${line}" =~ ^\[Unreleased\]:\ (.+)/compare/v.+\.\.\.HEAD$ ]]; then
+      line="[Unreleased]: ${BASH_REMATCH[1]}/compare/v${1}...HEAD"
+      line+=$'\n'"[${1}]: ${BASH_REMATCH[1]}/releases/tag/v${1}"
+      linked=yes
+    fi
+    content+="${line}"$'\n'
+  done < CHANGELOG.md
+
+  [[ "${linked}" == yes ]] || die "no '[Unreleased]: …/compare/v…...HEAD' link in CHANGELOG.md"
+  printf '%s' "${content}" > CHANGELOG.md
+}
+
+version="${1:-}"
+number='(0|[1-9][0-9]*)'
+if [[ ! "${version}" =~ ^${number}\.${number}\.${number}$ ]]; then
+  echo "usage: bin/release <x.y.z>" >&2
+  exit 2
+fi
+
+current="$(. core/cairn.sh && cairn::version)"
+is_newer "${version}" "${current}" || die "${version} is not newer than ${current}"
+[[ "$(git symbolic-ref --short -q HEAD)" == main ]] || die "not on main"
+[[ -z "$(git status --porcelain)" ]] || die "there are uncommitted changes"
+[[ -z "$(git tag --list "v${version}")" ]] || die "tag v${version} already exists"
+bin/release-notes Unreleased > /dev/null
+
+# The tree was clean: whatever stops the script before the commit is undone.
+trap 'git checkout -q -- core/cairn.sh CHANGELOG.md' EXIT
+set_version "${current}" "${version}"
+date_changelog "${version}"
+bin/test
+bin/lint
+git commit -q -m "chore(release): ${version}" -- core/cairn.sh CHANGELOG.md
+trap - EXIT
+git tag -a "v${version}" -m "v${version}"
+
+cat <<MESSAGE
+
+Release ${version} is committed and tagged, not pushed. Check it:
+  git show
+Publish it:
+  git push --atomic origin main v${version}
+Or undo it:
+  git tag -d v${version} && git reset --hard HEAD~1
+MESSAGE

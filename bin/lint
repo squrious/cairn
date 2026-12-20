@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: bin/lint [path…]
+# Files and directories are checked as given. Without arguments, every shell
+# file of the repo is checked.
+# Options are not accepted; pass them to shellcheck with SHELLCHECK_OPTS.
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Modules and tests are named *.sh; the only scripts without extension live in
+# a bin/ directory.
+is_shell_file() {
+  [[ "${1}" == *.sh || "$(basename "$(dirname "${1}")")" == "bin" ]]
+}
+
+files=()
+if (( $# > 0 )); then
+  # No cd here: relative arguments are resolved against the caller's directory.
+  for arg in "$@"; do
+    if [[ "${arg}" == -* ]]; then
+      echo "bin/lint: options are not supported: ${arg} (use SHELLCHECK_OPTS)" >&2
+      exit 2
+    fi
+    if [[ -d "${arg}" ]]; then
+      while IFS= read -r file; do
+        if is_shell_file "${file}"; then files+=("${file}"); fi
+      done < <(find "${arg}" -type f | sort)
+    else
+      files+=("${arg}")
+    fi
+  done
+else
+  cd "${root}"
+  # Captured first: set -e ignores a failing process substitution.
+  tracked="$(git ls-files --cached --others --exclude-standard)"
+  # Untracked files included; -f skips deleted ones.
+  while IFS= read -r file; do
+    if [[ -f "${file}" ]] && is_shell_file "${file}"; then
+      files+=("${file}")
+    fi
+  done <<< "${tracked}"
+fi
+
+if (( ${#files[@]} == 0 )); then
+  echo "bin/lint: no shell files to check" >&2
+  exit 0
+fi
+
+exec shellcheck "${files[@]}"

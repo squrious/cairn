@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: bin/release-notes <version|Unreleased>
+# Prints that section of CHANGELOG.md. Exits 1 when it has no entries.
+
+changelog="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/CHANGELOG.md"
+
+if [[ -z "${1:-}" ]]; then
+  echo "usage: bin/release-notes <version|Unreleased>" >&2
+  exit 2
+fi
+
+notes="" inside=no
+while IFS= read -r line || [[ -n "${line}" ]]; do
+  if [[ "${line}" == "## [${1}]"* ]]; then
+    inside=yes
+  elif [[ "${line}" == "## "* || "${line}" =~ ^\[[^]]+\]:\  ]]; then
+    inside=no
+  elif [[ "${inside}" == yes && ( -n "${notes}" || -n "${line}" ) ]]; then
+    notes+="${line}"$'\n'
+  fi
+done < "${changelog}"
+
+if [[ $'\n'"${notes}" != *$'\n- '* ]]; then
+  echo "bin/release-notes: no entries under '## [${1}]' in CHANGELOG.md" >&2
+  exit 1
+fi
+
+# $(…) drops the trailing blank lines.
+printf '%s\n' "$(printf '%s' "${notes}")"

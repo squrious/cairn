@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Called by release.yml.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: bin/lint
+
+  test:
+    name: test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu
+            os: ubuntu-latest
+          # The oldest Bash the README promises.
+          - name: bash 4.4
+            os: ubuntu-latest
+            bash: "4.4.18"
+          # The system /bin/bash is 3.2: the tests run on Homebrew's.
+          - name: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Build Bash ${{ matrix.bash }}
+        if: matrix.bash
+        run: |
+          curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-${{ matrix.bash }}.tar.gz" | tar -xz -C "${RUNNER_TEMP}"
+          cd "${RUNNER_TEMP}/bash-${{ matrix.bash }}"
+          ./configure --prefix="${RUNNER_TEMP}/bash" --without-bash-malloc > /dev/null
+          make -j"$(nproc)" > /dev/null
+          make install > /dev/null
+          echo "${RUNNER_TEMP}/bash/bin" >> "${GITHUB_PATH}"
+      - name: Install Bash from Homebrew
+        if: runner.os == 'macOS'
+        run: |
+          brew install bash
+          echo "$(brew --prefix)/bin" >> "${GITHUB_PATH}"
+      # Fails the job when PATH doesn't lead to the Bash this job is for.
+      - name: Check the Bash under test
+        run: |
+          bash --version | head -n 1
+          bash -c '[[ "${BASH_VERSION}" == "$1"* ]] && (( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 ))' _ "${{ matrix.bash }}"
+      - run: bin/test

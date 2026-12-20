@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        # Named explicitly, GitHub's bash runs with pipefail.
+        shell: bash
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag names the core's version
+        run: |
+          . core/cairn.sh
+          [[ "${TAG}" == "v$(cairn::version)" ]]
+      # The names of the install URLs in the READMEs.
+      - name: Collect the files
+        run: |
+          mkdir dist
+          cp core/cairn.sh dist/cairn.sh
+          cp packages/fancy-logger/index.sh dist/fancy-logger.sh
+          bin/release-notes "${TAG#v}" > notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${TAG}" dist/* --verify-tag --title "${TAG}" --notes-file notes.md
+      - name: Check the "latest" URLs
+        run: |
+          for file in dist/*; do
+            curl -fsSL --retry 5 --retry-all-errors \
+              "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/latest/download/${file##*/}" |
+              cmp - "${file}"
+          done
