@@ -128,6 +128,15 @@ function test_drops_the_trailing_slash_of_tmpdir() {
   assert_equals 0 "$(TMPDIR="${dir}/" exit_code_of_bin_test "${dir}")"
 }
 
+function test_resolves_a_symlinked_tmpdir() {
+  local dir; dir="$(bashunit::temp_dir)"
+  mkdir "${dir}/real" "${dir}/suite"
+  ln -s "${dir}/real" "${dir}/link"
+  write_fixture "${dir}/suite/tmpdir_test.sh" "assert_equals '${dir}/real' \"\${TMPDIR}\""
+
+  assert_equals 0 "$(TMPDIR="${dir}/link" exit_code_of_bin_test "${dir}/suite")"
+}
+
 # A fake `mise` on PATH, printing the directory of a fake tool.
 function fake_mise_with_tool() {
   local dir="${1}" mise_body="${2}"

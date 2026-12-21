@@ -64,10 +64,10 @@ if command -v mise >/dev/null 2>&1 && mise_dirs="$(mise bin-paths 2>/dev/null)";
   PATH="${tool_path}${PATH}"
 fi
 
-# macOS ends TMPDIR with a slash: temp paths would hold a `//`, which `require`
-# reduces to `/`, so they would never match.
-if [[ -n "${TMPDIR:-}" ]]; then
-  TMPDIR="${TMPDIR%/}"
+# macOS ends TMPDIR with a slash and puts it behind a symlink. Tests compare
+# temp paths with the ones Bash and `require` report, which may have neither.
+if [[ -d "${TMPDIR:-}" ]]; then
+  TMPDIR="$(cd "${TMPDIR}" && pwd -P)"
 fi
 
 # Only what the tools need to start reaches the suite, so no host setting
