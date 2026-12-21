@@ -121,6 +121,13 @@ function test_does_not_pass_an_unset_term() {
   assert_equals 0 "${code}"
 }
 
+function test_drops_the_trailing_slash_of_tmpdir() {
+  local dir; dir="$(bashunit::temp_dir)"
+  write_fixture "${dir}/tmpdir_test.sh" "assert_equals '${dir}' \"\${TMPDIR}\""
+
+  assert_equals 0 "$(TMPDIR="${dir}/" exit_code_of_bin_test "${dir}")"
+}
+
 # A fake `mise` on PATH, printing the directory of a fake tool.
 function fake_mise_with_tool() {
   local dir="${1}" mise_body="${2}"

@@ -64,6 +64,12 @@ if command -v mise >/dev/null 2>&1 && mise_dirs="$(mise bin-paths 2>/dev/null)";
   PATH="${tool_path}${PATH}"
 fi
 
+# macOS ends TMPDIR with a slash: temp paths would hold a `//`, which `require`
+# reduces to `/`, so they would never match.
+if [[ -n "${TMPDIR:-}" ]]; then
+  TMPDIR="${TMPDIR%/}"
+fi
+
 # Only what the tools need to start reaches the suite, so no host setting
 # leaks into a test. An unset variable stays unset.
 kept=()
