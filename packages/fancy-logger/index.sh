@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 log::channel fancy-logger
 
 # Reserved: on, off or auto, as set by fancy_logger::colors.

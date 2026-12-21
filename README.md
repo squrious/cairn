@@ -67,6 +67,8 @@ greet::hello "${1:-world}"
 
 <!-- file: examples/1-module/src/greet.sh -->
 ```bash
+#!/usr/bin/env bash
+
 greet::hello() {
     printf 'Hello, %s!\n' "${1:?name}"
 }
@@ -142,6 +144,8 @@ log::info "done"
 
 <!-- file: examples/3-logging/src/greet.sh -->
 ```bash
+#!/usr/bin/env bash
+
 log::channel greet
 
 greet::hello() {

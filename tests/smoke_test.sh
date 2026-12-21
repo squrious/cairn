@@ -149,6 +149,23 @@ function test_every_package_has_an_entry_module() {
   done < <(__smoke_test::package_dirs)
 }
 
+# Modules too: linters and editors read it to tell a file is Bash.
+function test_every_shell_file_starts_with_the_shebang() {
+  cd "${__SMOKE_TEST_PROJECT_DIR}" || return
+  local -a files
+  mapfile -t files < <(git ls-files --cached --others --exclude-standard -- '*.sh' 'bin/*')
+  assert_contains "core/cairn.sh" "${files[*]}"
+
+  local file first missing=""
+  for file in "${files[@]}"; do
+    [[ -f "${file}" ]] || continue
+    IFS= read -r first < "${file}"
+    [[ "${first}" == "#!/usr/bin/env bash" ]] || missing+="${file} "
+  done
+
+  assert_empty "${missing}"
+}
+
 function test_violations_reports_a_missing_dependency() {
   local dir
   dir="$(__smoke_test::fixture_package \

@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 require ./src/format
 
 greet::hello() {

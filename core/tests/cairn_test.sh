@@ -43,7 +43,7 @@ function test_sourcing_twice_keeps_loaded_files() {
 # must not drop it unnoticed.
 function test_core_carries_its_license() {
   local header
-  header="$(sed -n 1,2p "${CORE}")"
+  header="$(sed -n 2,3p "${CORE}")"
 
   assert_equals "# Copyright (c) 2026 Nicolas Rigaud"$'\n'"# SPDX-License-Identifier: MIT" "${header}"
 }

@@ -91,6 +91,8 @@ greet::hello "${1:-world}"
 
 <!-- file: examples/2-own-package/src/greet/index.sh -->
 ```bash
+#!/usr/bin/env bash
+
 require ./src/format
 
 greet::hello() {
@@ -100,6 +102,8 @@ greet::hello() {
 
 <!-- file: examples/2-own-package/src/greet/src/format.sh -->
 ```bash
+#!/usr/bin/env bash
+
 # Private to the package: the `__` prefix says so.
 __greet::format() {
     printf 'Hello, %s!\n' "${1^^}"
@@ -127,9 +131,13 @@ The full example is in
 ### The top of `index.sh`
 
 A module names its log channel, then what it needs: the packages whose
-functions it calls and the commands it runs, one per line.
+functions it calls and the commands it runs, one per line. The shebang tells
+editors and `shellcheck` that the file is Bash; a module is never run, so it
+isn't executable.
 
 ```bash
+#!/usr/bin/env bash
+
 log::channel greet
 
 require strings

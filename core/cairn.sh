@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Copyright (c) 2026 Nicolas Rigaud
 # SPDX-License-Identifier: MIT
 
