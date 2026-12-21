@@ -42,7 +42,8 @@ jobs:
         run: |
           curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-${{ matrix.bash }}.tar.gz" | tar -xz -C "${RUNNER_TEMP}"
           cd "${RUNNER_TEMP}/bash-${{ matrix.bash }}"
-          ./configure --prefix="${RUNNER_TEMP}/bash" --without-bash-malloc > /dev/null
+          # This Bash predates C23, the default of recent GCCs.
+          CC="gcc -std=gnu89" ./configure --prefix="${RUNNER_TEMP}/bash" --without-bash-malloc > /dev/null
           make -j"$(nproc)" > /dev/null
           make install > /dev/null
           echo "${RUNNER_TEMP}/bash/bin" >> "${GITHUB_PATH}"
