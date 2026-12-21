@@ -70,8 +70,8 @@ require::add_path <folder>
 ```
 
 Adds a folder to the ones names are looked up in, after those already added.
-It is stored as an absolute path, so a later `cd` changes nothing. Adding a
-folder twice does nothing.
+A relative path, with or without `./`, is relative to the calling file, not to
+the current directory. Adding a folder twice does nothing.
 
 Exits when `<folder>` isn't a directory.
 

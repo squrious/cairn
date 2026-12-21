@@ -214,10 +214,10 @@ function test_a_module_sees_no_positional_parameters() {
 function test_a_module_function_sees_its_file_as_an_absolute_path() {
   __require_module_test::write "${TMP}/rel/a/index.sh" 'a::here() { printf "%s\n" "${BASH_SOURCE[0]}"; }'
 
-  cd "${TMP}/rel" || return
-  require::add_path .
+  __require_module_test::write "${TMP}/rel/main.sh" 'require::add_path .'
+
+  . "${TMP}/rel/main.sh"
   require a
-  cd / || return
 
   assert_equals "${TMP}/rel/a/index.sh" "$(a::here)"
 }

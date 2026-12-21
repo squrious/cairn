@@ -21,18 +21,15 @@ hello/
 ```
 
 ```bash
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-. "${HERE}/lib/cairn.sh"
-require::add_path "${HERE}/lib"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
+require::add_path ./lib
 
 require fancy-logger
 ```
 
-`HERE` is the script's folder as an absolute path. `require::add_path` needs a
-path that doesn't depend on the current directory, which `dirname` alone
-doesn't give when the script is started through a relative path. A script run
-through a symlink finds the symlink's folder: run it by its path, or put its
-folder on `PATH`.
+Like `require ./file`, `require::add_path ./lib` is relative to the file that
+calls it, not to the current directory. A script run through a symlink finds
+the symlink's folder: run it by its path, or put its folder on `PATH`.
 
 ### How a name is found
 
@@ -83,10 +80,9 @@ hello/
 #!/usr/bin/env bash
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
-. "${HERE}/lib/cairn.sh"
-require::add_path "${HERE}/src"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
+require::add_path ./src
 
 require greet
 

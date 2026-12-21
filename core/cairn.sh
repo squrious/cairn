@@ -264,8 +264,8 @@ require::bin() {
 # require::add_path <folder>
 #
 # Adds a folder to the ones `require` looks names up in, after those already
-# added. It is stored absolute, so a later `cd` changes nothing. Exits when
-# <folder> is not a directory.
+# added. A relative path is relative to the calling file. Exits when <folder>
+# is not a directory.
 require::add_path() {
     local LOG_CHANNEL="require"
 
@@ -274,15 +274,16 @@ require::add_path() {
         exit 1
     fi
 
-    local dir="$1"
-    if [[ ! -d "${dir}" ]]; then
-        log::error "package path '${dir}' is not a directory"
-        exit 1
+    __CAIRN_REQUIRE_RESOLVED=""
+    if [[ -n "$1" ]]; then
+        __require::absolute "$1" || exit 1
     fi
 
-    [[ "${dir}" == /* ]] || dir="${PWD%/}/${dir}"
-    __require::normalize "${dir}"
     local abs="${__CAIRN_REQUIRE_RESOLVED}"
+    if [[ ! -d "${abs}" ]]; then
+        log::error "package path '${abs}' is not a directory"
+        exit 1
+    fi
 
     local existing
     for existing in "${__CAIRN_REQUIRE_PATHS[@]}"; do
@@ -375,47 +376,55 @@ __require::find() {
     return 1
 }
 
-# Sets __CAIRN_REQUIRE_RESOLVED to the absolute file a `require` target stands
-# for, or logs why there is none and returns 1.
-__require::resolve() {
-    __CAIRN_REQUIRE_RESOLVED=""
-    local target="${1}"
+# Sets __CAIRN_REQUIRE_RESOLVED to <path>, made absolute from the calling
+# file's folder and normalized. Logs why it can't and returns 1.
+__require::absolute() {
     local LOG_CHANNEL="require"
 
-    case "${target}" in
-        ./*|../*|/*) ;;
-        *) __require::find "${target}"; return ;;
-    esac
+    if [[ "${1}" == /* ]]; then
+        __require::normalize "${1}"
+        return
+    fi
 
     # The calling file is the first one outside `require`. Without one
     # (`bash -c`, an interactive shell), the current directory stands in.
     local caller="" i
     for (( i=1; i < ${#FUNCNAME[@]}; i++ )); do
-        [[ "${FUNCNAME[$i]}" == require || "${FUNCNAME[$i]}" == require::module ]] && continue
-        caller="${BASH_SOURCE[$i]}"
-        break
+        case "${FUNCNAME[$i]}" in
+            require|require::*|__require::*) ;;
+            *) caller="${BASH_SOURCE[$i]}"; break ;;
+        esac
     done
 
-    local file="${target}"
-    if [[ "${target}" != /* ]]; then
-        local dir="${PWD}"
-        if [[ -n "${caller}" && "${caller}" != /* ]]; then
-            # A relative caller missing from here means a cd ran before the
-            # core loaded, and Bash keeps no record of where it started.
-            if [[ ! -f "${__CAIRN_REQUIRE_START_DIR%/}/${caller}" ]]; then
-                log::error "'${caller}' is not found from '${__CAIRN_REQUIRE_START_DIR}': source the core before any cd"
-                return 1
-            fi
-            dir="${__CAIRN_REQUIRE_START_DIR}"
-            [[ "${caller}" == */* ]] && dir="${dir%/}/${caller%/*}"
-        elif [[ "${caller}" == /* ]]; then
-            dir="${caller%/*}"
+    local dir="${PWD}"
+    if [[ "${caller}" == /* ]]; then
+        dir="${caller%/*}"
+    elif [[ -n "${caller}" ]]; then
+        # A relative caller missing from here means a cd ran before the core
+        # loaded, and Bash keeps no record of where it started.
+        if [[ ! -f "${__CAIRN_REQUIRE_START_DIR%/}/${caller}" ]]; then
+            log::error "'${caller}' is not found from '${__CAIRN_REQUIRE_START_DIR}': source the core before any cd"
+            return 1
         fi
-        file="${dir%/}/${target}"
+        dir="${__CAIRN_REQUIRE_START_DIR}"
+        [[ "${caller}" == */* ]] && dir="${dir%/}/${caller%/*}"
     fi
-    [[ "${file}" == *.sh ]] || file="${file}.sh"
 
-    __require::normalize "${file}"
+    __require::normalize "${dir%/}/${1}"
+}
+
+# Sets __CAIRN_REQUIRE_RESOLVED to the absolute file a `require` target stands
+# for, or logs why there is none and returns 1.
+__require::resolve() {
+    __CAIRN_REQUIRE_RESOLVED=""
+    local LOG_CHANNEL="require"
+
+    case "${1}" in
+        ./*|../*|/*) ;;
+        *) __require::find "${1}"; return ;;
+    esac
+
+    __require::absolute "${1%.sh}.sh" || return 1
     if [[ ! -f "${__CAIRN_REQUIRE_RESOLVED}" ]]; then
         log::error "file '${__CAIRN_REQUIRE_RESOLVED}' not found"
         __CAIRN_REQUIRE_RESOLVED=""

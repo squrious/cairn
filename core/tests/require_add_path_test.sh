@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016 # child scripts expand their own variables
+# shellcheck disable=SC1091 # fixture files are sourced from paths known at run time
+
+CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cairn.sh"
 
 # The tests bootstrap registers the packages folder; these tests count paths.
 function set_up() {
@@ -67,34 +71,83 @@ function test_adding_a_path_twice_is_a_noop() {
 
   require::add_path "${dir}"
   require::add_path "${dir}"
-  (cd "${dir}/.." && require::add_path "./${dir##*/}")
+  require::add_path "${dir}/../${dir##*/}/"
 
   assert_equals 1 "${#__CAIRN_REQUIRE_PATHS[@]}"
 }
 
-function test_a_relative_path_is_stored_absolute() {
-  local dir found
+# Writes app/bin/tool, holding the given line, next to the folders it may add.
+function __require_add_path_test::make_app() {
+  local dir="$1" line="$2"
+  mkdir -p "${dir}/app/bin/lib" "${dir}/app/shared" "${dir}/other/bin/lib"
+  printf '%s\n' "${line}" > "${dir}/app/bin/tool"
+}
+
+function provider_relative_folders() {
+  bashunit::data_set "./lib" "app/bin/lib"
+  bashunit::data_set "lib" "app/bin/lib"
+  bashunit::data_set "." "app/bin"
+  bashunit::data_set "../shared" "app/shared"
+}
+
+# @data_provider provider_relative_folders
+function test_add_path_::1::_from_app_bin_tool_adds_::2::() {
+  local dir; dir="$(bashunit::temp_dir)"
+  __require_add_path_test::make_app "${dir}" "require::add_path '$1'"
+
+  cd "${dir}/other" || return
+  . "${dir}/app/bin/tool"
+
+  assert_equals "${dir}/$2" "${__CAIRN_REQUIRE_PATHS[*]}"
+}
+
+function test_add_path_in_a_function_is_relative_to_the_file_defining_it() {
+  local dir; dir="$(bashunit::temp_dir)"
+  __require_add_path_test::make_app "${dir}" 'add_lib() { require::add_path ./lib; }'
+
+  . "${dir}/app/bin/tool"
+  add_lib
+
+  assert_equals "${dir}/app/bin/lib" "${__CAIRN_REQUIRE_PATHS[*]}"
+}
+
+function test_add_path_is_relative_to_an_entry_script_after_a_cd() {
+  local dir; dir="$(bashunit::temp_dir)"
+  __require_add_path_test::make_app "${dir}" \
+    '. "$1"; cd "$2"; require::add_path ./lib; echo "${__CAIRN_REQUIRE_PATHS[*]}"'
+
+  assert_equals "${dir}/app/bin/lib" \
+    "$(cd "${dir}/app" && env -i PATH="${PATH}" bash bin/tool "${CORE}" "${dir}/other" 2>&1)"
+}
+
+function test_add_path_reports_a_cd_before_sourcing_the_core() {
+  local dir output status=0
   dir="$(bashunit::temp_dir)"
-  __require_add_path_test::make_package "${dir}" web
+  __require_add_path_test::make_app "${dir}" 'cd "$2"; . "$1"; require::add_path ./lib; echo after'
 
-  cd "${dir}/.." || return
-  require::add_path "./${dir##*/}"
-  cd / || return
-  found="$(__require_add_path_test::found web)"
+  output="$(cd "${dir}/app" && env -i PATH="${PATH}" bash bin/tool "${CORE}" "${dir}/other" 2>&1)" || status=$?
 
-  assert_equals "${dir}/web/index.sh" "${found}"
+  assert_equals 1 "${status}"
+  assert_contains "source the core before any cd" "${output}"
+  assert_not_contains "after" "${output}"
 }
 
-function test_a_relative_path_ignores_cdpath() {
-  local root
-  root="$(bashunit::temp_dir)"
-  mkdir -p "${root}/a/pk" "${root}/b/pk"
+function test_add_path_is_relative_to_the_current_directory_without_a_calling_file() {
+  local dir; dir="$(bashunit::temp_dir)"
+  mkdir "${dir}/lib"
 
-  cd "${root}/b" || return
-  CDPATH="${root}/a" require::add_path pk
+  assert_equals "${dir}/lib" "$(env -i PATH="${PATH}" bash -c \
+    '. "$1"; cd "$2"; require::add_path ./lib; echo "${__CAIRN_REQUIRE_PATHS[*]}"' _ "${CORE}" "${dir}" 2>&1)"
+}
 
-  assert_equals 1 "${#__CAIRN_REQUIRE_PATHS[@]}"
-  assert_equals "${root}/b/pk" "${__CAIRN_REQUIRE_PATHS[0]}"
+function test_add_path_exits_for_an_empty_path() {
+  local output status=0
+
+  output="$( (require::add_path ""; echo after) 2>&1)" || status=$?
+
+  assert_equals 1 "${status}"
+  assert_contains "package path '' is not a directory" "${output}"
+  assert_not_contains "after" "${output}"
 }
 
 function test_add_path_exits_for_a_missing_directory() {

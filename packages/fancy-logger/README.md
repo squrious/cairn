@@ -8,9 +8,8 @@ line looks; which lines show is set with the core's `log::set_level` and
 `log::set_channels`.
 
 ```bash
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-. "${HERE}/lib/cairn.sh"
-require::add_path "${HERE}/lib"     # holds fancy-logger.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
+require::add_path ./lib             # holds fancy-logger.sh
 require fancy-logger
 
 log::channel deploy
@@ -35,7 +34,7 @@ $ ./deploy.sh 2>&1 | cat            # not a terminal: same lines, no colors
 ## Installing
 
 Copy the package into your project's `lib/`, next to `cairn.sh`, and register
-that folder with `require::add_path "${HERE}/lib"`. Take both from the same
+that folder with `require::add_path ./lib`. Take both from the same
 release: the package doesn't check the core's version.
 
 ```bash
