@@ -1,8 +1,20 @@
 # Changelog
 
-Versions of the core and of the official package (`fancy-logger`).
+Versions of the core and of the official packages (`fancy-logger`,
+`validator`).
 
 ## [Unreleased]
+
+### Added
+- validator: a new official package that checks a YAML document against a
+  schema and lists the errors. It needs Cairn 0.3.0 and mikefarah's yq v4.47.1
+  or later. The release publishes it as `validator.tar.gz`; its bashunit
+  assertions load with `require validator/bashunit/assertions`.
+- Core: `cairn::semver::is_valid` checks that a text is a `MAJOR.MINOR.PATCH`,
+  and `cairn::semver::is_older` compares two of them.
+- Core: the docs put the assertions that a package shares with other packages'
+  tests in its `bashunit/` folder, which may call bashunit, instead of
+  `tests/`, which an archive may leave out.
 
 ### Changed
 - Core: the repository is now `squrious/cairn.sh`. GitHub redirects the old

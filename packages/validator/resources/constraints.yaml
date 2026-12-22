@@ -1,0 +1,15 @@
+# `validate` sees the arguments as $args when `args` is true, and the message
+# holds them as {args}.
+not_null:
+  validate: . != null
+  message: "Value should not be null"
+enum:
+  args: true
+  # Not `==`: yq would read an argument as a pattern.
+  validate: (. == null) or (([.] - $args | length) == 0)
+  message: "Should be one of: {args}"
+exactly_one_of:
+  args: true
+  validate: |
+    ($args - [select(kind == "map") | keys | .[]] | length) == ($args | length) - 1
+  message: "Exactly one is required: {args}"

@@ -41,26 +41,39 @@ cairn::assert_version() {
         exit 1
     fi
 
-    if ! __cairn::is_version "$1"; then
+    if ! cairn::semver::is_valid "$1"; then
         log::error "'$1' is not a version: expected MAJOR.MINOR.PATCH"
         exit 1
     fi
 
-    if __cairn::is_older "${__CAIRN_VERSION}" "$1"; then
+    if cairn::semver::is_older "${__CAIRN_VERSION}" "$1"; then
         log::error "cairn ${__CAIRN_VERSION} is too old: ${1} or later is needed"
         exit 1
     fi
 }
 
-# Returns 0 when <text> is a MAJOR.MINOR.PATCH, without leading zeros: Bash
-# would read them as octal.
-__cairn::is_version() {
+# cairn::semver::is_valid <text>
+#
+# Returns 0 when <text> is a MAJOR.MINOR.PATCH, 1 otherwise.
+cairn::semver::is_valid() {
+    # No leading zeros: Bash would read them as octal.
     local number='(0|[1-9][0-9]*)'
-    [[ "${1}" =~ ^${number}\.${number}\.${number}$ ]]
+    [[ "${1?text}" =~ ^${number}\.${number}\.${number}$ ]]
 }
 
-# Returns 0 when <version> is lower than <other>.
-__cairn::is_older() {
+# cairn::semver::is_older <version> <other>
+#
+# Returns 0 when <version> is lower than <other>, 1 when it isn't, and 2 when
+# either one isn't a MAJOR.MINOR.PATCH.
+cairn::semver::is_older() {
+    local version
+    for version in "${1?version}" "${2?other}"; do
+        cairn::semver::is_valid "${version}" && continue
+        local LOG_CHANNEL="cairn"
+        log::error "'${version}' is not a version: expected MAJOR.MINOR.PATCH"
+        return 2
+    done
+
     local -a left right
     IFS=. read -ra left <<< "${1}"
     IFS=. read -ra right <<< "${2}"
@@ -751,7 +764,7 @@ __cairn::packages::resolve() {
             fi
         fi
 
-        if [[ -n "${project["${name}"]:-}" ]] && __cairn::is_older "${project["${name}"]}" "${version}"; then
+        if [[ -n "${project["${name}"]:-}" ]] && cairn::semver::is_older "${project["${name}"]}" "${version}"; then
             log::error "the project declares ${name} ${project["${name}"]}, but ${user} needs ${version}: raise it in ${__CAIRN_PACKAGES_FILE}"
             return 1
         fi
@@ -761,7 +774,7 @@ __cairn::packages::resolve() {
 
         __cairn::packages::download "${name}" "${version}" "${url}" "${user}" || return 1
 
-        if [[ -z "${previous}" ]] || __cairn::is_older "${previous}" "${version}"; then
+        if [[ -z "${previous}" ]] || cairn::semver::is_older "${previous}" "${version}"; then
             versions["${name}"]="${version}"
             urls["${name}"]="${url}"
             users["${name}"]="${user}"
@@ -790,7 +803,7 @@ __cairn::packages::read() {
             problem="expected '<name> <version> <url>', got '${line}'"
         elif ! __cairn::check_package_name "${name}"; then
             problem="'${name}' can't be a package"
-        elif ! __cairn::is_version "${version}"; then
+        elif ! cairn::semver::is_valid "${version}"; then
             problem="'${version}' is not a version: expected MAJOR.MINOR.PATCH"
         elif [[ ! "${url}" =~ ^(https|file)://.+(\.sh|\.tar\.gz)$ ]]; then
             problem="'${url}' is not an https:// or file:// URL ending in .sh or .tar.gz"

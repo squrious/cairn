@@ -105,7 +105,7 @@ package can ship helpers this way, such as assertions for your tests:
 
 ```bash
 # tests/deploy_test.sh, in your project
-require greet/tests/assertions    # cairn_packages/greet/tests/assertions.sh
+require greet/bashunit/assertions    # cairn_packages/greet/bashunit/assertions.sh
 
 function test_deploy_greets() {
     greet::assert_greeted "world" "$(deploy::run)"
