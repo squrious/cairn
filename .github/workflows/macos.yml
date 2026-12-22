@@ -1,0 +1,30 @@
+name: macOS
+
+# Not a job of ci.yml, which a release waits for: GitHub often has no macOS
+# runner to give, and the job then fails after 15 minutes in the queue.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (macos)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      # The system /bin/bash is 3.2.
+      - name: Install Bash from Homebrew
+        run: |
+          brew install bash
+          echo "$(brew --prefix)/bin" >> "${GITHUB_PATH}"
+      # Fails the job when PATH doesn't lead to Homebrew's Bash.
+      - name: Check the Bash under test
+        run: |
+          bash --version | head -n 1
+          bash -c '(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 ))'
+      - run: bin/test
