@@ -241,7 +241,7 @@ function test_find_fails_without_registered_paths() {
   output="$(__cairn::find web 2>&1)" || status=$?
 
   assert_equals 1 "${status}"
-  assert_contains "call cairn::path::register first" "${output}"
+  assert_contains "not found in: no folder registered with cairn::path::register" "${output}"
 }
 
 function provider_invalid_names() {

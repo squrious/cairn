@@ -9,7 +9,6 @@ line looks; which lines show is set with the core's `log::set_level` and
 
 ```bash
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-cairn::path::register ./lib               # holds fancy-logger.sh
 require fancy-logger
 
 log::channel deploy
@@ -33,13 +32,14 @@ $ ./deploy.sh 2>&1 | cat            # not a terminal: same lines, no colors
 
 ## Installing
 
-Copy the package into your project's `lib/`, next to `cairn.sh`, and register
-that folder with `cairn::path::register ./lib`. Take both from the same
-release: the package doesn't check the core's version.
+Declare it in your project's `cairn_packages.txt`, then run
+`bash lib/cairn.sh install`:
 
-```bash
-curl -fsSL https://github.com/squrious/cairn/releases/latest/download/fancy-logger.sh -o lib/fancy-logger.sh
 ```
+fancy-logger 0.1.0 https://github.com/squrious/cairn/releases/download/v{version}/fancy-logger.sh
+```
+
+Take the version of your `cairn.sh`: the package doesn't check it.
 
 ## Channel rules
 

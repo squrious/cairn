@@ -6,6 +6,11 @@ Versions of the core and of the official package (`fancy-logger`).
 
 ### Added
 - Core: `cairn::assert_version` exits when the core is older than a version.
+- Core: external packages. A project lists them in `cairn_packages.txt` (name,
+  version, URL), installs them with `bash lib/cairn.sh install` or
+  `cairn::packages::install`, and loads them with `require`. A package's archive
+  lists its own dependencies the same way. `cairn_packages.lock`, written by the
+  install, holds the SHA-256 of each file.
 
 ### Changed
 - Core: **breaking:** the `require::` functions move to `cairn::`. The old

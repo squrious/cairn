@@ -20,19 +20,22 @@ These apply to every change.
   exceptions:
   - the GitHub workflows, which only run on GitHub. Keep their logic in tested
     `bin/` scripts;
-  - the integration tests (see [Tests](#tests)), which use the host's `git`:
-    mise doesn't pin it, and every supported system has it.
+  - the integration tests (see [Tests](#tests)), which use the host's `curl`,
+    `tar` and `git`: mise doesn't pin them, and every supported system has them.
+    They download `file://` URLs; `https://` is only tested with a mocked
+    `curl`.
 
 ## Principles
 
 - **The core is pure Bash and one file**, so installing it is copying one
-  file. `core/cairn.sh` never needs an external command; anything that does is
-  a package. If it grows too big, split the sources and add a build step that
-  still produces one file.
+  file. Loading `core/cairn.sh` and calling its functions need no external
+  command, except `cairn::packages::install`, which downloads. Anything else
+  that needs one is a package. If it grows too big, split the sources and add a
+  build step that still produces one file.
 - **The core and the official packages follow
-  [docs/packages.md](docs/packages.md)**: loading only defines, functions
-  return 1 on failure, a package finds its files from its own location. The
-  core's `require`, `cairn::require`, `cairn::path::register`,
+  [docs/writing-packages.md](docs/writing-packages.md)**: loading only defines,
+  functions return 1 on failure, a package finds its files from its own
+  location. The core's `require`, `cairn::require`, `cairn::path::register`,
   `cairn::assert_bin` and `cairn::assert_version` exit instead, and their
   docblocks say so: after a missing file or command, nothing is runnable.
 - **Write every package as if published alone.** Its README, code and tests
@@ -70,12 +73,12 @@ namespace it doesn't `require`, reads the test bootstrap's `PROJECT_DIR`, or
 - The core and every package have bashunit tests under their own `tests/`.
 - Run `bin/test` (all) or `bin/test <path>…`. A bare package name stands for
   `packages/<name>/tests`, and `core` for `core/tests`.
-- A test file that needs a real command of the host, such as `git`, is an
-  integration test: it has `# @tags integration` on its second line. Every other
-  file mocks them. A file is one or the other, and a new behavior is unit tested
-  first; an integration test checks that the real commands accept what we ask.
-  `bin/test --exclude-tag integration` runs the unit tests, `bin/test --tag
-  integration` the others, and CI runs both.
+- A test file that needs a real command of the host, such as `curl`, `tar`,
+  `sha256sum` or `git`, is an integration test: it has `# @tags integration` on
+  its second line. Every other file mocks them. A file is one or the other, and
+  a new behavior is unit tested first; an integration test checks that the real
+  commands accept what we ask. `bin/test --exclude-tag integration` runs the
+  unit tests, `bin/test --tag integration` the others, and CI runs both.
 - `bin/test` passes only `PATH`, `HOME`, `TERM` and `TMPDIR` to the suite: a
   test that needs a variable sets it itself.
 - A test that starts a child shell sources `${TEST_BOOTSTRAP}` there.
@@ -88,7 +91,8 @@ namespace it doesn't `require`, reads the test bootstrap's `PROJECT_DIR`, or
   line shows its values.
 - A code block right after a `<!-- file: <path> -->` line, in `README.md` or
   `docs/`, must match that file: `tests/examples_test.sh` checks it, and
-  installs and runs each folder of `examples/` the way the README says.
+  installs and runs each folder of `examples/` the way its README says, without
+  the network.
 - A test mocks a command by defining a function of the same name. A test for
   a missing binary sets its own `PATH` (an empty temp directory, or one with
   fake scripts): a copy elsewhere on the host's `PATH` would still be found.

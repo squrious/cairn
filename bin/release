@@ -68,6 +68,7 @@ if [[ ! "${version}" =~ ^${number}\.${number}\.${number}$ ]]; then
   exit 2
 fi
 
+# shellcheck source=/dev/null
 current="$(. core/cairn.sh && cairn::version)"
 is_newer "${version}" "${current}" || die "${version} is not newer than ${current}"
 [[ "$(git symbolic-ref --short -q HEAD)" == main ]] || die "not on main"
