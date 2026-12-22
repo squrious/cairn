@@ -25,15 +25,10 @@ jobs:
       matrix:
         include:
           - name: ubuntu
-            os: ubuntu-latest
           # The oldest Bash the README promises.
           - name: bash 4.4
-            os: ubuntu-latest
             bash: "4.4.18"
-          # The system /bin/bash is 3.2: the tests run on Homebrew's.
-          - name: macos
-            os: macos-latest
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -47,11 +42,6 @@ jobs:
           make -j"$(nproc)" > /dev/null
           make install > /dev/null
           echo "${RUNNER_TEMP}/bash/bin" >> "${GITHUB_PATH}"
-      - name: Install Bash from Homebrew
-        if: runner.os == 'macOS'
-        run: |
-          brew install bash
-          echo "$(brew --prefix)/bin" >> "${GITHUB_PATH}"
       # Fails the job when PATH doesn't lead to the Bash this job is for.
       - name: Check the Bash under test
         run: |

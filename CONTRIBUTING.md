@@ -106,8 +106,10 @@ must stay clean. To try another version of a tool for one run:
 mise exec shellcheck@0.10.0 -- bin/lint
 ```
 
-CI runs the lint, and the tests on Bash 4.4, on the latest Ubuntu Bash and on
-macOS.
+CI runs the lint, and the tests on Bash 4.4 and on the latest Ubuntu Bash. The
+tests on macOS are a workflow of their own, which doesn't block a release:
+GitHub often has no macOS runner to give. When it fails, check whether a test
+did.
 
 ## Git
 
