@@ -10,7 +10,7 @@ function set_up() {
   TMP="$(bashunit::temp_dir)"
   PKGS="${TMP}/pkgs"
   mkdir -p "${PKGS}"
-  cairn::add_path "${PKGS}"
+  cairn::path::register "${PKGS}"
 }
 
 function __cairn_require_test::write() {
@@ -214,7 +214,7 @@ function test_a_module_sees_no_positional_parameters() {
 function test_a_module_function_sees_its_file_as_an_absolute_path() {
   __cairn_require_test::write "${TMP}/rel/a/index.sh" 'a::here() { printf "%s\n" "${BASH_SOURCE[0]}"; }'
 
-  __cairn_require_test::write "${TMP}/rel/main.sh" 'cairn::add_path .'
+  __cairn_require_test::write "${TMP}/rel/main.sh" 'cairn::path::register .'
 
   . "${TMP}/rel/main.sh"
   require a
@@ -346,7 +346,7 @@ function test_exits_without_arguments() {
 # callers run it in a command substitution, so a variable would be lost).
 function __cairn_require_test::child() {
   local status=0
-  bash -c '. "$1"; cairn::add_path "$2"; eval "$3"' _ "${CORE}" "${PKGS}" "$1" 2>&1 || status=$?
+  bash -c '. "$1"; cairn::path::register "$2"; eval "$3"' _ "${CORE}" "${PKGS}" "$1" 2>&1 || status=$?
   echo "status:${status}"
 }
 
@@ -610,12 +610,12 @@ function test_require_cairn_exits_even_with_a_cairn_sh_on_the_search_path() {
   assert_equals "" "$(__cairn_require_test::order)"
 }
 
-# One lookup rule: the first search path holding the file wins, even when an
-# earlier path holds the package without that file.
+# One lookup rule: the first folder searched that holds the file wins, even when
+# an earlier one holds the package without that file.
 function test_a_name_finds_the_first_path_holding_the_file() {
   local second="${TMP}/second"
   mkdir -p "${second}"
-  cairn::add_path "${second}"
+  cairn::path::register --append "${second}"
   __cairn_require_test::make_package a
   __cairn_require_test::make_file "${second}/a/tests/x.sh" second-x
 

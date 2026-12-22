@@ -30,7 +30,7 @@ These apply to every change.
   [docs/packages.md](docs/packages.md)**: loading only defines, functions
   return 1 on failure, a package finds its files from its own location. The
   core's `require`, `cairn::require`, `cairn::assert_bin` and
-  `cairn::add_path` exit instead, and their docblocks say so: after a missing
+  `cairn::path::register` exit instead, and their docblocks say so: after a missing
   file or command, nothing is runnable.
 - **Write every package as if published alone.** Its README, code and tests
   rely only on the core and the packages it `require`s.
@@ -40,6 +40,7 @@ These apply to every change.
 | What | Convention | Example |
 |------|------------|---------|
 | Public function | `namespace::function`, lowercase | `log::error`, `fancy_logger::colors` |
+| Feature of the core | Its own level under `cairn::`, two levels at most | `cairn::path::register` |
 | Private function | `__namespace::function` | `__fancy_logger::use_colors` |
 | Package name | Lowercase letters, digits and `-` | `fancy-logger` |
 | Namespace | The package name, `-` replaced by `_` | `fancy_logger::` |

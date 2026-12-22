@@ -22,18 +22,18 @@ hello/
 
 ```bash
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-cairn::add_path ./lib
+cairn::path::register ./lib
 
 require fancy-logger
 ```
 
-Like `require ./file`, `cairn::add_path ./lib` is relative to the file that
+Like `require ./file`, `cairn::path::register ./lib` is relative to the file that
 calls it, not to the current directory. A script run through a symlink finds
 the symlink's folder: run it by its path, or put its folder on `PATH`.
 
 ### How a name is found
 
-`require greet` looks in each registered folder, in the order they were added,
+`require greet` looks in each registered folder, the last one registered first,
 for `greet.sh` or `greet/index.sh`, and loads the first one found. Both in one
 folder is an error. So a single file is a package too: `lib/strings.sh` loads
 with `require strings`.
@@ -82,7 +82,7 @@ set -euo pipefail
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-cairn::add_path ./src
+cairn::path::register ./src
 
 require greet
 

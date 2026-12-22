@@ -6,7 +6,7 @@ is private.
 - [Loading code](#loading-code)
   - [`require`](#require)
   - [`cairn::require`](#cairnrequire)
-  - [`cairn::add_path`](#cairnadd_path)
+  - [`cairn::path::register`](#cairnpathregister)
   - [`cairn::assert_bin`](#cairnassert_bin)
 - [Logging](#logging)
   - [Level functions](#level-functions)
@@ -40,11 +40,11 @@ require <name or path>
 
 Loads a file once.
 
-- A name is looked up in the folders added with
-  [`cairn::add_path`](#cairnadd_path), in order: `require greet` loads
-  `greet.sh` or `greet/index.sh` from the first folder holding one (both in
-  one folder is an error). `require greet/tests/assertions` loads that one
-  file of the package, and nothing else.
+- A name is looked up in the folders registered with
+  [`cairn::path::register`](#cairnpathregister), the last one first:
+  `require greet` loads `greet.sh` or `greet/index.sh` from the first folder
+  holding one (both in one folder is an error). `require greet/tests/assertions`
+  loads that one file of the package, and nothing else.
 - A path starting with `./`, `../` or `/` is relative to the calling file.
 - `.sh` is optional.
 
@@ -63,15 +63,16 @@ cairn::require <name or path>
 
 The same as [`require`](#require).
 
-### `cairn::add_path`
+### `cairn::path::register`
 
 ```bash
-cairn::add_path <folder>
+cairn::path::register [--append] <folder>
 ```
 
-Adds a folder to the ones names are looked up in, after those already added.
-A relative path, with or without `./`, is relative to the calling file, not to
-the current directory. Adding a folder twice does nothing.
+Registers a folder names are looked up in. It goes before those already
+registered, so the last one registered wins; with `--append`, it goes after
+them. A relative path, with or without `./`, is relative to the calling file,
+not to the current directory. Registering a folder again does nothing.
 
 Exits when `<folder>` isn't a directory.
 

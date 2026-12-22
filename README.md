@@ -174,7 +174,7 @@ The full example is in [examples/3-logging](examples/3-logging).
 The package [`fancy-logger`](packages/fancy-logger) prints
 `[channel] [LEVEL] message` lines, colored in a terminal. It replaces
 `log::format`, so loading it is all it takes. Packages are copied into `lib/`,
-which the script registers with `cairn::add_path`:
+which the script registers with `cairn::path::register`:
 
 <!-- file: examples/4-fancy-logger/hello.sh -->
 ```bash
@@ -183,7 +183,7 @@ set -euo pipefail
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-cairn::add_path ./lib
+cairn::path::register ./lib
 require fancy-logger
 
 log::channel hello

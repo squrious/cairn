@@ -8,7 +8,10 @@ Versions of the core and of the official package (`fancy-logger`).
 - Core: **breaking:** the `require::` functions move to `cairn::`. The old
   names are gone; `require` itself doesn't change.
   - `require::module` is now `cairn::require`.
-  - `require::add_path` is now `cairn::add_path`.
+  - `require::add_path` is now `cairn::path::register`, and the order is
+    reversed: the last folder registered is searched first, as when prepending
+    to `PATH`. `--append` puts a folder last. A script that registers one
+    folder only needs the new name.
   - `require::bin` is now `cairn::assert_bin`. Replace every use: a leftover
     `require::bin yq && { … }` skips its check without stopping the load.
 - Core: **breaking:** the core's own errors log on the channel `cairn` instead

@@ -3,7 +3,7 @@ set -euo pipefail
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-cairn::add_path ./lib
+cairn::path::register ./lib
 require fancy-logger
 
 log::channel hello

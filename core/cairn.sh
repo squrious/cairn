@@ -262,16 +262,25 @@ cairn::assert_bin() {
     fi
 }
 
-# cairn::add_path <folder>
+# cairn::path::register [--append] <folder>
 #
-# Adds a folder to the ones `require` looks names up in, after those already
-# added. A relative path is relative to the calling file. Exits when <folder>
+# Registers a folder `require` looks names up in, before those already
+# registered, or after them with --append. Registering a folder again does
+# nothing. A relative path is relative to the calling file. Exits when <folder>
 # is not a directory.
-cairn::add_path() {
-    local LOG_CHANNEL="cairn"
+cairn::path::register() {
+    local LOG_CHANNEL="cairn" append=""
+
+    if [[ "${1:-}" == --append ]]; then
+        append=1
+        shift
+    elif [[ "${1:-}" == -* ]]; then
+        log::error "cairn::path::register: unknown option '$1'"
+        exit 1
+    fi
 
     if (( $# != 1 )); then
-        log::error "cairn::add_path takes one folder, got $#"
+        log::error "cairn::path::register takes one folder, got $#"
         exit 1
     fi
 
@@ -291,8 +300,12 @@ cairn::add_path() {
         [[ "${existing}" == "${abs}" ]] && return 0
     done
 
-    __CAIRN_REQUIRE_PATHS+=("${abs}")
-    log::debug "package path '${abs}' added"
+    if [[ -n "${append}" ]]; then
+        __CAIRN_REQUIRE_PATHS+=("${abs}")
+    else
+        __CAIRN_REQUIRE_PATHS=("${abs}" "${__CAIRN_REQUIRE_PATHS[@]}")
+    fi
+    log::debug "package path '${abs}' registered"
 }
 
 # Sets __CAIRN_REQUIRE_RESOLVED to the absolute <path> with its `.`, `..` and
@@ -351,7 +364,7 @@ __cairn::find() {
     esac
 
     if [[ ${#__CAIRN_REQUIRE_PATHS[@]} -eq 0 ]]; then
-        log::error "no package path registered: call cairn::add_path first"
+        log::error "no package path registered: call cairn::path::register first"
         return 1
     fi
 
