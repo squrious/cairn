@@ -26,13 +26,13 @@ function assert_package_defines() {
   done
 }
 
-# Sets __SMOKE_TEST_TARGET to the target of a `require` or `require::module`
-# line and returns 0, or returns 1 when the line is not one. `require::bin`
-# lines don't match: their argument is a command.
+# Sets __SMOKE_TEST_TARGET to the target of a `require` or `cairn::require`
+# line and returns 0, or returns 1 when the line is not one.
+# `cairn::require_bin` lines don't match: their argument is a command.
 function __smoke_test::require_target() {
   local line="${1}"
   __SMOKE_TEST_TARGET=""
-  [[ "${line}" =~ ^require(::module)?[[:space:]]+([^[:space:]\|\;\&\#]+) ]] || return 1
+  [[ "${line}" =~ ^(cairn::)?require[[:space:]]+([^[:space:]\|\;\&\#]+) ]] || return 1
   __SMOKE_TEST_TARGET="${BASH_REMATCH[2]}"
 }
 
@@ -61,7 +61,7 @@ function __smoke_test::violations() {
   done
 
   # The core's namespaces, and the package's own: its files share one.
-  local -A always=([log]=1 [require]=1 [cairn]=1 ["${own}"]=1)
+  local -A always=([log]=1 [cairn]=1 ["${own}"]=1)
   local kind rest namespace pkg shown
   local -A declared called problems
   for file in "${code_files[@]}" "${pkg_dir}"/tests/*.sh; do
@@ -185,7 +185,7 @@ function test_violations_reads_the_target_of_each_require_line() {
   dir="$(__smoke_test::fixture_package \
     'require one # comment' \
     'require two-three' \
-    'require::module four' \
+    'cairn::require four' \
     'fixture::run() {' \
     '  one::f; two_three::g; four::h' \
     '}')"

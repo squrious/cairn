@@ -28,7 +28,7 @@ function test_a_child_sourcing_test_bootstrap_finds_packages() {
 
   local output
   # shellcheck disable=SC2016 # expanded by the child shell, not this one
-  output="$("${BASH}" -c '. "$1"; __require::find widget && echo "${__CAIRN_REQUIRE_RESOLVED}"' _ "${dir}/tests/bootstrap.sh")"
+  output="$("${BASH}" -c '. "$1"; __cairn::find widget && echo "${__CAIRN_REQUIRE_RESOLVED}"' _ "${dir}/tests/bootstrap.sh")"
 
   assert_equals "${dir}/packages/widget/index.sh" "${output}"
 }

@@ -95,12 +95,12 @@ examples/1-module/hello.sh
 
 ## Commands
 
-`require::bin <command>` exits when a command is missing, so a module can
-state what it needs at its top:
+`cairn::require_bin <command>` exits when a command is missing, so a module
+can state what it needs at its top:
 
 ```bash
 # src/greet.sh
-require::bin yq && {
+cairn::require_bin yq && {
     [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
         log::error "greet needs mikefarah's yq v4"
         return 1
@@ -110,7 +110,7 @@ require::bin yq && {
 
 ```console
 $ ./hello.sh                  # yq not installed
-require: error: missing required command: yq
+cairn: error: missing required command: yq
 ```
 
 The block after `&&` checks what the command's presence doesn't tell, here
@@ -174,7 +174,7 @@ The full example is in [examples/3-logging](examples/3-logging).
 The package [`fancy-logger`](packages/fancy-logger) prints
 `[channel] [LEVEL] message` lines, colored in a terminal. It replaces
 `log::format`, so loading it is all it takes. Packages are copied into `lib/`,
-which the script registers with `require::add_path`:
+which the script registers with `cairn::add_path`:
 
 <!-- file: examples/4-fancy-logger/hello.sh -->
 ```bash
@@ -183,7 +183,7 @@ set -euo pipefail
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-require::add_path ./lib
+cairn::add_path ./lib
 require fancy-logger
 
 log::channel hello

@@ -243,15 +243,15 @@ declare -ga __CAIRN_REQUIRE_PATHS=()
 # since capturing output with `$(…)` costs a fork per `require`.
 declare -g __CAIRN_REQUIRE_RESOLVED=""
 
-# require::bin <command>
+# cairn::require_bin <command>
 #
 # Exits when <command> is neither on PATH nor a function, so a module can check
-# a command's flavor right after it: `require::bin yq && { … }`.
-require::bin() {
-    local LOG_CHANNEL="require"
+# a command's flavor right after it: `cairn::require_bin yq && { … }`.
+cairn::require_bin() {
+    local LOG_CHANNEL="cairn"
 
     if (( $# != 1 )); then
-        log::error "require::bin takes one command, got $#"
+        log::error "cairn::require_bin takes one command, got $#"
         exit 1
     fi
 
@@ -262,22 +262,22 @@ require::bin() {
     fi
 }
 
-# require::add_path <folder>
+# cairn::add_path <folder>
 #
 # Adds a folder to the ones `require` looks names up in, after those already
 # added. A relative path is relative to the calling file. Exits when <folder>
 # is not a directory.
-require::add_path() {
-    local LOG_CHANNEL="require"
+cairn::add_path() {
+    local LOG_CHANNEL="cairn"
 
     if (( $# != 1 )); then
-        log::error "require::add_path takes one folder, got $#"
+        log::error "cairn::add_path takes one folder, got $#"
         exit 1
     fi
 
     __CAIRN_REQUIRE_RESOLVED=""
     if [[ -n "$1" ]]; then
-        __require::absolute "$1" || exit 1
+        __cairn::absolute "$1" || exit 1
     fi
 
     local abs="${__CAIRN_REQUIRE_RESOLVED}"
@@ -297,7 +297,7 @@ require::add_path() {
 
 # Sets __CAIRN_REQUIRE_RESOLVED to the absolute <path> with its `.`, `..` and
 # empty segments resolved as text, as `cd -L` does.
-__require::normalize() {
+__cairn::normalize() {
     case "${1}/" in
         */./*|*/../*|*//*) ;;
         *) __CAIRN_REQUIRE_RESOLVED="${1}"; return 0 ;;
@@ -323,11 +323,11 @@ __require::normalize() {
 # Sets __CAIRN_REQUIRE_RESOLVED to the file a name stands for: <name>.sh or
 # <name>/index.sh in the first package folder holding one. The first segment
 # of <name> is the package.
-__require::find() {
+__cairn::find() {
     __CAIRN_REQUIRE_RESOLVED=""
     local name="${1:-}"
     name="${name%.sh}"
-    local LOG_CHANNEL="require"
+    local LOG_CHANNEL="cairn"
     local pkg="${name%%/*}"
 
     # No `_`: two names must not map to one namespace.
@@ -351,7 +351,7 @@ __require::find() {
     esac
 
     if [[ ${#__CAIRN_REQUIRE_PATHS[@]} -eq 0 ]]; then
-        log::error "no package path registered: call require::add_path first"
+        log::error "no package path registered: call cairn::add_path first"
         return 1
     fi
 
@@ -379,20 +379,20 @@ __require::find() {
 
 # Sets __CAIRN_REQUIRE_RESOLVED to <path>, made absolute from the calling
 # file's folder and normalized. Logs why it can't and returns 1.
-__require::absolute() {
-    local LOG_CHANNEL="require"
+__cairn::absolute() {
+    local LOG_CHANNEL="cairn"
 
     if [[ "${1}" == /* ]]; then
-        __require::normalize "${1}"
+        __cairn::normalize "${1}"
         return
     fi
 
-    # The calling file is the first one outside `require`. Without one
+    # The calling file is the first one outside the loader. Without one
     # (`bash -c`, an interactive shell), the current directory stands in.
     local caller="" i
     for (( i=1; i < ${#FUNCNAME[@]}; i++ )); do
         case "${FUNCNAME[$i]}" in
-            require|require::*|__require::*) ;;
+            require|cairn::*|__cairn::*) ;;
             *) caller="${BASH_SOURCE[$i]}"; break ;;
         esac
     done
@@ -411,21 +411,21 @@ __require::absolute() {
         [[ "${caller}" == */* ]] && dir="${dir%/}/${caller%/*}"
     fi
 
-    __require::normalize "${dir%/}/${1}"
+    __cairn::normalize "${dir%/}/${1}"
 }
 
 # Sets __CAIRN_REQUIRE_RESOLVED to the absolute file a `require` target stands
 # for, or logs why there is none and returns 1.
-__require::resolve() {
+__cairn::resolve() {
     __CAIRN_REQUIRE_RESOLVED=""
-    local LOG_CHANNEL="require"
+    local LOG_CHANNEL="cairn"
 
     case "${1}" in
         ./*|../*|/*) ;;
-        *) __require::find "${1}"; return ;;
+        *) __cairn::find "${1}"; return ;;
     esac
 
-    __require::absolute "${1%.sh}.sh" || return 1
+    __cairn::absolute "${1%.sh}.sh" || return 1
     if [[ ! -f "${__CAIRN_REQUIRE_RESOLVED}" ]]; then
         log::error "file '${__CAIRN_REQUIRE_RESOLVED}' not found"
         __CAIRN_REQUIRE_RESOLVED=""
@@ -433,7 +433,7 @@ __require::resolve() {
     fi
 }
 
-# require::module <name or path>
+# cairn::require <name or path>
 #
 # Loads a file once. A name is looked up in the package folders: `greet` loads
 # `greet.sh` or `greet/index.sh`, `greet/tests/assertions` loads that file of
@@ -441,17 +441,17 @@ __require::resolve() {
 # calling file. `.sh` is optional. The file sees no positional parameters, and
 # the caller's `set` options are restored after it loads. Exits when the file
 # can't be found or fails to load, that is returns non-zero.
-require::module() {
+cairn::require() {
     local -
     if (( $# != 1 )); then
-        LOG_CHANNEL=require log::error "require takes one package name or file path, got $#"
+        LOG_CHANNEL=cairn log::error "require takes one package name or file path, got $#"
         exit 1
     fi
 
     # Locals are prefixed: a top-level assignment in the module would
     # overwrite them.
     local __require_file __require_status
-    __require::resolve "$1" || exit 1
+    __cairn::resolve "$1" || exit 1
     __require_file="${__CAIRN_REQUIRE_RESOLVED}"
 
     set --
@@ -465,16 +465,16 @@ require::module() {
     # shellcheck source=/dev/null
     . "${__require_file}" || __require_status=$?
     if (( __require_status != 0 )); then
-        LOG_CHANNEL=require log::error "failed to load '${__require_file}'"
+        LOG_CHANNEL=cairn log::error "failed to load '${__require_file}'"
         exit 1
     fi
 
-    LOG_CHANNEL=require log::debug "loaded '${__require_file}'"
+    LOG_CHANNEL=cairn log::debug "loaded '${__require_file}'"
 }
 
 # require <name or path>
 #
-# Same as require::module.
+# Same as cairn::require.
 require() {
-    require::module "$@"
+    cairn::require "$@"
 }

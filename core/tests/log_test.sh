@@ -524,13 +524,13 @@ function test_with_rules_::1::_::2::_::3::_lines_are_::4::() {
 }
 
 function test_every_channel_is_enabled_by_default() {
-  local web=0 require=0
+  local web=0 cairn=0
   log::is_channel_enabled web || web=$?
-  log::is_channel_enabled require || require=$?
+  log::is_channel_enabled cairn || cairn=$?
 
   assert_equals 0 "${web}"
-  assert_equals 0 "${require}"
-  assert_equals "require: info: hello" "$(LOG_CHANNEL=require stderr_of log::info hello)"
+  assert_equals 0 "${cairn}"
+  assert_equals "cairn: info: hello" "$(LOG_CHANNEL=cairn stderr_of log::info hello)"
 }
 
 function test_log_channels_env_is_ignored() {

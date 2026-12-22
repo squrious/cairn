@@ -29,8 +29,9 @@ These apply to every change.
 - **The core and the official packages follow
   [docs/packages.md](docs/packages.md)**: loading only defines, functions
   return 1 on failure, a package finds its files from its own location. The
-  core's `require` functions exit instead, and their docblocks say so: after a
-  missing file or command, nothing is runnable.
+  core's `require`, `cairn::require`, `cairn::require_bin` and
+  `cairn::add_path` exit instead, and their docblocks say so: after a missing
+  file or command, nothing is runnable.
 - **Write every package as if published alone.** Its README, code and tests
   rely only on the core and the packages it `require`s.
 
@@ -45,8 +46,12 @@ These apply to every change.
 | Reserved global (core) | `__CAIRN_<SECTION>_*`, uppercase | `__CAIRN_LOG_CHANNEL_NUMBERS` |
 | Reserved global (package) | `__<NAMESPACE>_*`, uppercase | `__FANCY_LOGGER_PALETTE` |
 
-The core's namespaces are `log`, `require` and `cairn`; the core rejects
-packages with those names.
+The core's namespaces are `log` and `cairn`. `require`, an alias of
+`cairn::require`, is its only function without one. The core rejects packages
+named `log`, `cairn` or `require`.
+
+A `<SECTION>` is a part of `core/cairn.sh`, not a namespace: `LOG`, or
+`REQUIRE` for the loader's globals.
 
 Each package module calls `log::channel <package name>` once, at its top. A
 function that needs another channel sets `local LOG_CHANNEL=…` on a line of its

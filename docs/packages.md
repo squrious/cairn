@@ -22,12 +22,12 @@ hello/
 
 ```bash
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-require::add_path ./lib
+cairn::add_path ./lib
 
 require fancy-logger
 ```
 
-Like `require ./file`, `require::add_path ./lib` is relative to the file that
+Like `require ./file`, `cairn::add_path ./lib` is relative to the file that
 calls it, not to the current directory. A script run through a symlink finds
 the symlink's folder: run it by its path, or put its folder on `PATH`.
 
@@ -82,7 +82,7 @@ set -euo pipefail
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-require::add_path ./src
+cairn::add_path ./src
 
 require greet
 
@@ -141,7 +141,7 @@ isn't executable.
 log::channel greet
 
 require strings
-require::bin yq && {
+cairn::require_bin yq && {
     [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
         log::error "greet needs mikefarah's yq v4"
         return 1
@@ -184,8 +184,8 @@ greet::template() {
 ### Tests
 
 A test mocks a command by defining a function of the same name:
-`require::bin` accepts it, and the package's code calls it instead of the
-command.
+`cairn::require_bin` accepts it, and the package's code calls it instead of
+the command.
 
 ```bash
 function test_greet_reads_the_yq_output() {

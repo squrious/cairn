@@ -5,9 +5,9 @@ is private.
 
 - [Loading code](#loading-code)
   - [`require`](#require)
-  - [`require::module`](#requiremodule)
-  - [`require::add_path`](#requireadd_path)
-  - [`require::bin`](#requirebin)
+  - [`cairn::require`](#cairnrequire)
+  - [`cairn::add_path`](#cairnadd_path)
+  - [`cairn::require_bin`](#cairnrequire_bin)
 - [Logging](#logging)
   - [Level functions](#level-functions)
   - [`log::log`](#loglog)
@@ -24,8 +24,8 @@ is private.
 
 ## Loading code
 
-The `require` functions exit when they fail: after a missing file or command,
-nothing is runnable.
+These functions exit when they fail: after a missing file or command, nothing
+is runnable.
 
 A relative path resolves against the file that calls `require`. For an entry
 script started through a relative path (`./hello.sh`), the core takes the
@@ -41,7 +41,7 @@ require <name or path>
 Loads a file once.
 
 - A name is looked up in the folders added with
-  [`require::add_path`](#requireadd_path), in order: `require greet` loads
+  [`cairn::add_path`](#cairnadd_path), in order: `require greet` loads
   `greet.sh` or `greet/index.sh` from the first folder holding one (both in
   one folder is an error). `require greet/tests/assertions` loads that one
   file of the package, and nothing else.
@@ -55,18 +55,18 @@ failing last command, which `.` returns too.
 
 Exits when the file isn't found or fails to load.
 
-### `require::module`
+### `cairn::require`
 
 ```bash
-require::module <name or path>
+cairn::require <name or path>
 ```
 
 The same as [`require`](#require).
 
-### `require::add_path`
+### `cairn::add_path`
 
 ```bash
-require::add_path <folder>
+cairn::add_path <folder>
 ```
 
 Adds a folder to the ones names are looked up in, after those already added.
@@ -75,17 +75,17 @@ the current directory. Adding a folder twice does nothing.
 
 Exits when `<folder>` isn't a directory.
 
-### `require::bin`
+### `cairn::require_bin`
 
 ```bash
-require::bin <command>
+cairn::require_bin <command>
 ```
 
 Checks that a command exists on `PATH`, or as a function (a test's mock
 passes). A check of the command's flavor or version can follow:
 
 ```bash
-require::bin yq && {
+cairn::require_bin yq && {
     [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
         log::error "needs mikefarah's yq v4"
         return 1
