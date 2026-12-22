@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Usage: bin/test [--tag <name> | --exclude-tag <name>]… [path or package…]
+# Runs every test, or those of the given paths and packages. The options are
+# bashunit's: `--exclude-tag integration` runs the unit tests only.
+
 # bashunit stores snapshots relative to the current directory: it runs from the
 # repo root, with paths relative to it.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,9 +41,26 @@ resolve_arg() {
   fi
 }
 
-args=()
-for arg in "$@"; do
-  args+=("$(resolve_arg "${arg}")")
+args=() options=()
+while (( $# > 0 )); do
+  case "${1}" in
+    --tag|--exclude-tag)
+      if [[ -z "${2:-}" ]]; then
+        echo "bin/test: ${1} needs a tag" >&2
+        exit 2
+      fi
+      options+=("${1}" "${2}")
+      shift 2
+      ;;
+    -*)
+      echo "bin/test: unknown option: ${1}" >&2
+      exit 2
+      ;;
+    *)
+      args+=("$(resolve_arg "${1}")")
+      shift
+      ;;
+  esac
 done
 
 cd "${root}"
@@ -82,4 +103,4 @@ if ! command -v bashunit >/dev/null 2>&1; then
   exit 1
 fi
 
-exec env -i "${kept[@]}" bashunit --boot tests/bootstrap.sh "${paths[@]}"
+exec env -i "${kept[@]}" bashunit --boot tests/bootstrap.sh "${options[@]}" "${paths[@]}"

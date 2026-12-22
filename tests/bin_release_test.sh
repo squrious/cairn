@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# @tags integration
 # bin/release runs in a temp repo: the real scripts and core, set to 0.1.0, with
-# a fake bin/test and bin/lint.
+# a fake bin/test and bin/lint. It needs the real git.
 
 RELEASE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

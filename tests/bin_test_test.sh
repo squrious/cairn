@@ -88,6 +88,40 @@ function test_runs_core_by_name() {
   assert_not_contains "Colors on uses the bracketed look" "${output}"
 }
 
+# The untagged fixture fails, so the exit code tells which files ran.
+function provider_tag_options() {
+  bashunit::data_set "--tag integration" 0
+  bashunit::data_set "--exclude-tag integration" 1
+}
+
+# @data_provider provider_tag_options
+function test_::1::_exits_::2::_when_only_the_tagged_file_passes() {
+  local dir; dir="$(bashunit::temp_dir)"
+  write_fixture "${dir}/unit_test.sh" "assert_equals 1 2"
+  write_fixture "${dir}/tagged_test.sh" "assert_equals 1 1"
+  printf '# @tags integration\n%s\n' "$(cat "${dir}/tagged_test.sh")" > "${dir}/tagged_test.sh"
+
+  local -a options
+  read -ra options <<< "$1"
+
+  assert_equals "$2" "$(exit_code_of_bin_test "${options[@]}" "${dir}")"
+}
+
+function provider_wrong_options() {
+  bashunit::data_set "--tag" "--tag needs a tag"
+  bashunit::data_set "--fast" "unknown option: --fast"
+}
+
+# @data_provider provider_wrong_options
+function test_the_wrong_option_::1::_is_a_usage_error() {
+  local output code=0
+
+  output="$("${BIN_TEST}" "$1" 2>&1)" || code=$?
+
+  assert_equals 2 "${code}"
+  assert_contains "$2" "${output}"
+}
+
 # The fixture is a test file: it runs inside bin/test's cleaned environment.
 function test_hides_the_callers_environment_from_tests() {
   local dir; dir="$(bashunit::temp_dir)"

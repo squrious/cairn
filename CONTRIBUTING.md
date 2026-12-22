@@ -17,8 +17,11 @@ These apply to every change.
   and the tools mise pins: no network, no root. Never ship a feature that
   can't be tested. If that rule conflicts with a goal, agree on it in the
   review first and list the exception in this file, with its reason. The
-  exception: the GitHub workflows, which only run on GitHub. Keep their logic
-  in tested `bin/` scripts.
+  exceptions:
+  - the GitHub workflows, which only run on GitHub. Keep their logic in tested
+    `bin/` scripts;
+  - the integration tests (see [Tests](#tests)), which use the host's `git`:
+    mise doesn't pin it, and every supported system has it.
 
 ## Principles
 
@@ -67,6 +70,12 @@ namespace it doesn't `require`, reads the test bootstrap's `PROJECT_DIR`, or
 - The core and every package have bashunit tests under their own `tests/`.
 - Run `bin/test` (all) or `bin/test <path>…`. A bare package name stands for
   `packages/<name>/tests`, and `core` for `core/tests`.
+- A test file that needs a real command of the host, such as `git`, is an
+  integration test: it has `# @tags integration` on its second line. Every other
+  file mocks them. A file is one or the other, and a new behavior is unit tested
+  first; an integration test checks that the real commands accept what we ask.
+  `bin/test --exclude-tag integration` runs the unit tests, `bin/test --tag
+  integration` the others, and CI runs both.
 - `bin/test` passes only `PATH`, `HOME`, `TERM` and `TMPDIR` to the suite: a
   test that needs a variable sets it itself.
 - A test that starts a child shell sources `${TEST_BOOTSTRAP}` there.
