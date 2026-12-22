@@ -7,7 +7,7 @@ is private.
   - [`require`](#require)
   - [`cairn::require`](#cairnrequire)
   - [`cairn::add_path`](#cairnadd_path)
-  - [`cairn::require_bin`](#cairnrequire_bin)
+  - [`cairn::assert_bin`](#cairnassert_bin)
 - [Logging](#logging)
   - [Level functions](#level-functions)
   - [`log::log`](#loglog)
@@ -75,17 +75,17 @@ the current directory. Adding a folder twice does nothing.
 
 Exits when `<folder>` isn't a directory.
 
-### `cairn::require_bin`
+### `cairn::assert_bin`
 
 ```bash
-cairn::require_bin <command>
+cairn::assert_bin <command>
 ```
 
 Checks that a command exists on `PATH`, or as a function (a test's mock
 passes). A check of the command's flavor or version can follow:
 
 ```bash
-cairn::require_bin yq && {
+cairn::assert_bin yq && {
     [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
         log::error "needs mikefarah's yq v4"
         return 1

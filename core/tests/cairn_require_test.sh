@@ -320,7 +320,7 @@ function test_a_failing_dependency_stops_the_outer_require() {
 }
 
 function test_a_missing_command_in_a_module_stops_the_script() {
-  __cairn_require_test::make_package a 'cairn::require_bin missing_cmd'
+  __cairn_require_test::make_package a 'cairn::assert_bin missing_cmd'
 
   local empty output status=0
   empty="$(bashunit::temp_dir)"

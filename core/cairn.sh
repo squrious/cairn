@@ -243,15 +243,15 @@ declare -ga __CAIRN_REQUIRE_PATHS=()
 # since capturing output with `$(…)` costs a fork per `require`.
 declare -g __CAIRN_REQUIRE_RESOLVED=""
 
-# cairn::require_bin <command>
+# cairn::assert_bin <command>
 #
 # Exits when <command> is neither on PATH nor a function, so a module can check
-# a command's flavor right after it: `cairn::require_bin yq && { … }`.
-cairn::require_bin() {
+# a command's flavor right after it: `cairn::assert_bin yq && { … }`.
+cairn::assert_bin() {
     local LOG_CHANNEL="cairn"
 
     if (( $# != 1 )); then
-        log::error "cairn::require_bin takes one command, got $#"
+        log::error "cairn::assert_bin takes one command, got $#"
         exit 1
     fi
 

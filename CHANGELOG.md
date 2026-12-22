@@ -9,7 +9,7 @@ Versions of the core and of the official package (`fancy-logger`).
   names are gone; `require` itself doesn't change.
   - `require::module` is now `cairn::require`.
   - `require::add_path` is now `cairn::add_path`.
-  - `require::bin` is now `cairn::require_bin`. Replace every use: a leftover
+  - `require::bin` is now `cairn::assert_bin`. Replace every use: a leftover
     `require::bin yq && { … }` skips its check without stopping the load.
 - Core: **breaking:** the core's own errors log on the channel `cairn` instead
   of `require`.

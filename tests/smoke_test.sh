@@ -28,7 +28,7 @@ function assert_package_defines() {
 
 # Sets __SMOKE_TEST_TARGET to the target of a `require` or `cairn::require`
 # line and returns 0, or returns 1 when the line is not one.
-# `cairn::require_bin` lines don't match: their argument is a command.
+# `cairn::assert_bin` lines don't match: their argument is a command.
 function __smoke_test::require_target() {
   local line="${1}"
   __SMOKE_TEST_TARGET=""

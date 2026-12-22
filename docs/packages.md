@@ -141,7 +141,7 @@ isn't executable.
 log::channel greet
 
 require strings
-cairn::require_bin yq && {
+cairn::assert_bin yq && {
     [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
         log::error "greet needs mikefarah's yq v4"
         return 1
@@ -184,7 +184,7 @@ greet::template() {
 ### Tests
 
 A test mocks a command by defining a function of the same name:
-`cairn::require_bin` accepts it, and the package's code calls it instead of
+`cairn::assert_bin` accepts it, and the package's code calls it instead of
 the command.
 
 ```bash

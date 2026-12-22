@@ -95,12 +95,12 @@ examples/1-module/hello.sh
 
 ## Commands
 
-`cairn::require_bin <command>` exits when a command is missing, so a module
+`cairn::assert_bin <command>` exits when a command is missing, so a module
 can state what it needs at its top:
 
 ```bash
 # src/greet.sh
-cairn::require_bin yq && {
+cairn::assert_bin yq && {
     [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
         log::error "greet needs mikefarah's yq v4"
         return 1
