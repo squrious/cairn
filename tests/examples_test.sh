@@ -1,26 +1,27 @@
 #!/usr/bin/env bash
-# Each example is installed the way the README says, into a temp folder, and
+# Each example is installed the way its README says, into a temp folder, and
 # run.
 
 function __examples_test::root() { echo "$(dirname "${TEST_BOOTSTRAP}")/.."; }
 
-# __examples_test::install <example folder name> [package…]
+# __examples_test::install <example folder name> [package]
 #
 # Prints the installed folder: the user's files from examples/<n>, plus the
-# core and each named package in lib/, as the single files a release holds.
+# core in lib/. Tests have no network, so <package> goes where an install would
+# put it, from this repo and as the single file a release holds.
 function __examples_test::install() {
-  local n="${1:?example}"
-  shift
+  local n="${1:?example}" package="${2:-}"
   local root; root="$(__examples_test::root)"
   local dir; dir="$(bashunit::temp_dir)"
 
   cp -R "${root}/examples/${n}/." "${dir}/"
   mkdir -p "${dir}/lib"
   cp "${root}/core/cairn.sh" "${dir}/lib/cairn.sh"
-  local package
-  for package in "$@"; do
-    cp "${root}/packages/${package}/index.sh" "${dir}/lib/${package}.sh"
-  done
+  if [[ -n "${package}" ]]; then
+    mkdir "${dir}/cairn_packages"
+    cp "${root}/packages/${package}/index.sh" "${dir}/cairn_packages/${package}.sh"
+    cp "${dir}/cairn_packages.txt" "${dir}/cairn_packages/.installed"
+  fi
   echo "${dir}"
 }
 
@@ -123,8 +124,9 @@ function test_module_example_runs_through_a_relative_path() {
 }
 
 function test_fancy_logger_example_runs_with_the_package_folder() {
-  local dir; dir="$(__examples_test::install 4-fancy-logger)"
-  cp -R "$(__examples_test::root)/packages/fancy-logger" "${dir}/lib/"
+  local dir; dir="$(__examples_test::install 4-fancy-logger fancy-logger)"
+  rm "${dir}/cairn_packages/fancy-logger.sh"
+  cp -R "$(__examples_test::root)/packages/fancy-logger" "${dir}/cairn_packages/"
 
   assert_equals "[hello] [INFO] done" "$(__examples_test::run "${dir}" 2>&1 >/dev/null)"
 }
@@ -137,7 +139,7 @@ function test_doc_blocks_match_their_files() {
   done
 
   # Without markers the check above would pass on nothing.
-  assert_equals 8 "$(cat "${root}/README.md" "${root}"/docs/*.md | grep -c '^<!-- file: ')"
+  assert_equals 6 "$(cat "${root}/README.md" "${root}"/docs/*.md | grep -c '^<!-- file: ')"
 }
 
 function test_readme_block_check_catches_a_difference() {

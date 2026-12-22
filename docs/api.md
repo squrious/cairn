@@ -8,6 +8,9 @@ is private.
   - [`cairn::require`](#cairnrequire)
   - [`cairn::path::register`](#cairnpathregister)
   - [`cairn::assert_bin`](#cairnassert_bin)
+- [External packages](#external-packages)
+  - [`cairn::packages::install`](#cairnpackagesinstall)
+  - [`cairn.sh install`](#cairnsh-install)
 - [Logging](#logging)
   - [Level functions](#level-functions)
   - [`log::log`](#loglog)
@@ -46,6 +49,8 @@ Loads a file once.
   `require greet` loads `greet.sh` or `greet/index.sh` from the first folder
   holding one (both in one folder is an error). `require greet/tests/assertions`
   loads that one file of the package, and nothing else.
+- The folder of the [external packages](#external-packages) is searched after
+  the folders registered by the script.
 - A path starting with `./`, `../` or `/` is relative to the calling file.
 - `.sh` is optional.
 
@@ -96,6 +101,42 @@ cairn::assert_bin yq && {
 ```
 
 Exits when the command is missing.
+
+## External packages
+
+The packages a project declares in its `cairn_packages.txt`. How to use them is
+in [Using packages](using-packages.md).
+
+The project's file is the nearest `cairn_packages.txt`, going up from the folder
+of the file that sources the core, or from the current directory when there is
+none (`cairn.sh install`, `bash -c`). Its packages go in the folder
+`cairn_packages/` next to it.
+
+### `cairn::packages::install`
+
+```bash
+cairn::packages::install
+```
+
+Downloads the declared packages, and those they need. It writes the SHA-256 of
+each file in `cairn_packages.lock`, and fails when a file no longer matches it.
+Does nothing, without network, when neither `cairn_packages.txt` nor the lock has
+changed since the last install. `require` finds the packages right after.
+
+It is the only function of the core that needs external commands: `curl`,
+`sha256sum` or `shasum`, `tar` for an archive, and the usual file commands.
+
+Returns 1 when it fails. The previous packages stay, unless the failure
+happened while replacing them: `require` then asks for a new install.
+
+### `cairn.sh install`
+
+```bash
+bash lib/cairn.sh install
+```
+
+Runs `cairn::packages::install` from the current directory. Exits with 1 when it
+fails, and 2 for other arguments. `--help` prints the usage.
 
 ## Logging
 

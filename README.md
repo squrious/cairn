@@ -9,7 +9,8 @@ While the version is 0.x, the API may change between minor versions.
 ## Requirements
 
 Bash 4.4 or later (on macOS, install it with Homebrew: the system
-`/bin/bash` is 3.2).
+`/bin/bash` is 3.2). Installing external packages also needs `curl`, `tar` and
+`sha256sum` or `shasum`.
 
 ## Install
 
@@ -23,6 +24,26 @@ curl -fsSL https://github.com/squrious/cairn/releases/latest/download/cairn.sh -
 Commit it, and source it from your script: the [Quickstart](#quickstart) shows
 how. To update, read [CHANGELOG.md](CHANGELOG.md) and run the same command
 again. For a given version, replace `latest/download` with `download/v0.1.0`.
+
+### With mise
+
+[mise](https://mise.jdx.dev/) can install the core instead, outside your project:
+
+```toml
+# mise.toml
+[tools]
+"github:squrious/cairn" = { version = "latest", asset_pattern = "cairn.sh", bin = "cairn.sh" }
+```
+
+A script then sources it with:
+
+```bash
+. "$(mise -C "$(dirname "${BASH_SOURCE[0]}")" which cairn.sh)"
+```
+
+`-C` makes mise read the `mise.toml` of the script's project. Without it, mise
+uses the current directory, and the script fails when run from elsewhere. Pin a
+version to run the same core everywhere.
 
 ## Why not plain source
 
@@ -84,150 +105,64 @@ $ cd /tmp && ~/hello/hello.sh Cairn
 Hello, Cairn!
 ```
 
-The full example is in [examples/1-module](examples/1-module). The examples
-hold only your files: to run one from a clone of this repo, copy the core into
-it first.
+## External packages
+
+A project lists the packages it needs in a file named `cairn_packages.txt`, with
+their version and URL, and installs them:
+
+<!-- file: examples/4-fancy-logger/cairn_packages.txt -->
+```
+# Log lines, colored in a terminal
+fancy-logger 0.1.0 https://github.com/squrious/cairn/releases/download/v{version}/fancy-logger.sh
+```
 
 ```bash
-mkdir -p examples/1-module/lib && cp core/cairn.sh examples/1-module/lib/
-examples/1-module/hello.sh
+bash lib/cairn.sh install       # or, with mise: mise exec -- cairn.sh install
 ```
 
-## Commands
+Scripts then load it with `require fancy-logger`.
+[Using packages](docs/using-packages.md) has the details, and
+[Writing a package](docs/writing-packages.md) explains how to make yours.
 
-`cairn::assert_bin <command>` exits when a command is missing, so a module
-can state what it needs at its top:
+The official packages:
 
-```bash
-# src/greet.sh
-cairn::assert_bin yq && {
-    [[ "$(yq --version 2>&1)" == *mikefarah* ]] || {
-        log::error "greet needs mikefarah's yq v4"
-        return 1
-    }
-}
-```
-
-```console
-$ ./hello.sh                  # yq not installed
-cairn: error: missing required command: yq
-```
-
-The block after `&&` checks what the command's presence doesn't tell, here
-its flavor. `return 1` fails the `require` that loads the file, and the script
-stops.
+- [`fancy-logger`](packages/fancy-logger): bracketed log lines, colored in a
+  terminal.
 
 ## Logging (optional)
 
-Nothing above needs `log`, but the core has leveled logs on stderr, one
-channel per file:
+The core also has leveled logs on stderr, with one channel per file:
 
-<!-- file: examples/3-logging/hello.sh -->
 ```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-# shellcheck source=/dev/null
-. "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-
 log::channel hello
-require ./src/greet
-
-if [[ "${1:-}" == "-v" ]]; then
-    log::set_level debug
-    shift
-fi
-
-greet::hello "${1:-world}"
 log::info "done"
 ```
-
-<!-- file: examples/3-logging/src/greet.sh -->
-```bash
-#!/usr/bin/env bash
-
-log::channel greet
-
-greet::hello() {
-    log::debug "greeting ${1:?name}"
-    printf 'Hello, %s!\n' "${1}"
-}
-```
-
-`log::channel <name>` names the channel of the file that calls it. It is
-optional: a file without it logs on the channel of its caller. The default
-level is `info`; `log::set_level` changes it. `log::set_channels "-greet"`
-mutes a channel (errors always show).
 
 ```console
 $ ./hello.sh
-Hello, world!
-hello: info: done
-$ ./hello.sh -v Cairn
-greet: debug: greeting Cairn
-Hello, Cairn!
 hello: info: done
 ```
 
-The full example is in [examples/3-logging](examples/3-logging).
+The [API reference](docs/api.md#logging) describes the levels and how to mute a
+channel.
 
-The package [`fancy-logger`](packages/fancy-logger) prints
-`[channel] [LEVEL] message` lines, colored in a terminal. It replaces
-`log::format`, so loading it is all it takes. Packages are copied into `lib/`,
-which the script registers with `cairn::path::register`:
+## Examples
 
-<!-- file: examples/4-fancy-logger/hello.sh -->
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
+Each one is a small project, with a README that says how to run it:
 
-# shellcheck source=/dev/null
-. "$(dirname "${BASH_SOURCE[0]}")/lib/cairn.sh"
-cairn::path::register ./lib
-require fancy-logger
-
-log::channel hello
-require ./src/greet
-
-log::set_level debug
-log::set_channels "-greet"
-
-greet::hello "${1:-world}"
-log::info "done"
-```
-
-`greet.sh` is the one of the previous example. `log::set_channels "-greet"` is
-the core's, as before. Every line reads `[channel] [LEVEL] message`; in a
-terminal it is colored, and anywhere else (a pipe, a log file) it is the same
-text without colors:
-
-```console
-$ ./hello.sh                # in a terminal, colored
-Hello, world!
-[hello] [INFO] done
-$ ./hello.sh 2>&1 | cat     # not a terminal
-Hello, world!
-[hello] [INFO] done
-```
-
-The full example is in [examples/4-fancy-logger](examples/4-fancy-logger); to
-run it from a clone, copy `packages/fancy-logger` into its `lib/` next to
-`cairn.sh`.
-
-## Official packages
-
-- [`fancy-logger`](packages/fancy-logger): bracketed log lines, colored in a
-  terminal. Install it from the same release as `cairn.sh`:
-
-  ```bash
-  curl -fsSL https://github.com/squrious/cairn/releases/latest/download/fancy-logger.sh -o lib/fancy-logger.sh
-  ```
+- [1-module](examples/1-module): the script above.
+- [2-own-package](examples/2-own-package): a package of your project, loaded by
+  its name.
+- [3-logging](examples/3-logging): levels and channels.
+- [4-fancy-logger](examples/4-fancy-logger): an external package, installed.
 
 ## Documentation
 
+- [Using packages](docs/using-packages.md): installing, upgrading and loading
+  them.
+- [Writing a package](docs/writing-packages.md): from a folder in your project to
+  a published package.
 - [API reference](docs/api.md): every function of the core.
-- [Packages](docs/packages.md): installing packages, loading one file of a
-  package, and writing your own.
 
 ## Development
 
