@@ -138,6 +138,19 @@ version is 0, the API may change between minor versions.
 `__CAIRN_VERSION`, in `core/cairn.sh`, is the latest release's version: only a
 release commit changes it.
 
+An official package that starts to need an unreleased change of the core can't
+name the release that will have it: its number is chosen when releasing, and
+the core says the previous one until then. Its `index.sh` marks its core
+requirement instead, with the latest release's version:
+
+```bash
+cairn::assert_version 0.2.0 # @next-release
+```
+
+The check runs as written until the release, which rewrites the line to
+`cairn::assert_version <new version>`. A marker anywhere else under `packages/`
+stops the release.
+
 `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/).
 Entries name the package (`fancy-logger: …`) or `Core: …`.
 `tests/changelog_test.sh` fails when the version isn't the changelog's latest
@@ -146,8 +159,8 @@ release.
 Only the user releases, never an agent. On an up-to-date `main` whose CI
 passed:
 
-1. `bin/release 0.2.0` sets the version, dates the changelog, runs the tests
-   and the lint, commits and tags.
+1. `bin/release 0.2.0` sets the version, dates the changelog, bumps the
+   marked core requirements, runs the tests and the lint, commits and tags.
 2. Check the commit (`git show`), then
    `git push --atomic origin main v0.2.0`.
 

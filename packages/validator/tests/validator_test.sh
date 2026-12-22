@@ -728,17 +728,18 @@ function test_loading_accepts_the_yq_of_::1::() {
   assert_equals "loaded" "${output}"
 }
 
-function test_loading_fails_with_a_core_older_than_0_3_0() {
+# 0.0.0 is older than any version the package may need, before its release or
+# after bin/release bumps it.
+function test_loading_fails_with_an_older_core() {
   local code=0 output
   # shellcheck disable=SC2016 # expanded by the child shell, not this one
   output="$("${BASH}" -c '
     . "$1"
-    set +e # the bootstrap sets -e, which would end the shell before require reports
-    unset -f cairn::semver::is_older
+    __CAIRN_VERSION=0.0.0
     require validator
     echo "still running"' _ "${TEST_BOOTSTRAP}" 2>&1)" || code=$?
 
   assert_equals 1 "${code}"
-  assert_contains "validator: error: validator needs cairn 0.3.0 or later" "${output}"
+  assert_contains "cairn: error: cairn 0.0.0 is too old:" "${output}"
   assert_not_contains "still running" "${output}"
 }

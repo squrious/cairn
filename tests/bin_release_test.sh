@@ -100,6 +100,58 @@ function test_commits_the_version_and_the_changelog() {
   assert_empty "$(git -C "${REPO}" status --porcelain)"
 }
 
+# Writes packages/<path> with the given lines.
+function __bin_release_test::write_package_file() {
+  mkdir -p "$(dirname "${REPO}/packages/$1")"
+  printf '%s\n' "${@:2}" > "${REPO}/packages/$1"
+}
+
+function test_bumps_the_marked_core_requirements() {
+  __bin_release_test::write_package_file new/index.sh "log::channel new" \
+    "cairn::assert_version 0.1.0 # @next-release" "require other"
+  __bin_release_test::write_package_file bumped/index.sh \
+    "cairn::assert_version 0.0.1 # @next-release"
+  __bin_release_test::write_package_file kept/index.sh "cairn::assert_version 0.0.1"
+  __bin_release_test::commit
+
+  "${REPO}/bin/release" 0.2.0 >/dev/null 2>&1
+
+  assert_equals $'log::channel new\ncairn::assert_version 0.2.0\nrequire other' \
+    "$(cat "${REPO}/packages/new/index.sh")"
+  assert_equals "cairn::assert_version 0.2.0" "$(cat "${REPO}/packages/bumped/index.sh")"
+  assert_equals "cairn::assert_version 0.0.1" "$(cat "${REPO}/packages/kept/index.sh")"
+  assert_equals $'CHANGELOG.md\ncore/cairn.sh\npackages/bumped/index.sh\npackages/new/index.sh' \
+    "$(git -C "${REPO}" diff --name-only HEAD~1)"
+  assert_empty "$(git -C "${REPO}" status --porcelain)"
+}
+
+function provider_unbumpable_markers() {
+  bashunit::data_set "a/index.sh" "# @next-release"
+  bashunit::data_set "a/index.sh" "cairn::assert_version 0.1.0  # @next-release"
+  bashunit::data_set "a/index.sh" "cairn::assert_version 0.01.0 # @next-release"
+  bashunit::data_set "a/index.sh" "require other # @next-release"
+  bashunit::data_set "a/module.sh" "cairn::assert_version 0.1.0 # @next-release"
+}
+
+# @data_provider provider_unbumpable_markers
+function test_refuses_the_marker_in_::1::_line_::2::() {
+  __bin_release_test::write_package_file b/index.sh "cairn::assert_version 0.1.0 # @next-release"
+  __bin_release_test::write_package_file "$1" "$2"
+  __bin_release_test::commit
+
+  __bin_release_test::assert_refused "packages/$1:1:$2"
+  assert_empty "$(git -C "${REPO}" status --porcelain)"
+}
+
+function test_a_failing_check_leaves_the_packages_unchanged() {
+  __bin_release_test::write_package_file a/index.sh "cairn::assert_version 0.1.0 # @next-release"
+  __bin_release_test::fake test 1
+  __bin_release_test::commit
+
+  __bin_release_test::assert_refused "test sees 0.2.0"
+  assert_empty "$(git -C "${REPO}" status --porcelain)"
+}
+
 function test_tags_the_release_commit() {
   "${REPO}/bin/release" 0.2.0 >/dev/null 2>&1
 

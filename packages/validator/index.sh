@@ -2,12 +2,7 @@
 
 log::channel validator
 
-# Not `cairn::assert_version 0.3.0`: the core says 0.2.0 until that release, and
-# the package's tests would fail before it.
-declare -F cairn::semver::is_older > /dev/null || {
-    log::error "validator needs cairn 0.3.0 or later"
-    return 1
-}
+cairn::assert_version 0.2.0 # @next-release
 
 # Only mikefarah's yq v4 understands the expressions below; the Python yq and yq
 # v3 share the binary name but not the syntax. v4.47.1 brought

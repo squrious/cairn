@@ -2,9 +2,10 @@
 set -euo pipefail
 
 # Usage: bin/release <x.y.z>
-# Prepares a release on main: sets the version, dates the changelog, runs the
-# tests and the lint, commits and tags. It never pushes: pushing the tag is
-# what publishes (.github/workflows/release.yml).
+# Prepares a release on main: sets the version, dates the changelog, bumps the
+# packages' `# @next-release` requirements, runs the tests and the lint, commits
+# and tags. It never pushes: pushing the tag is what publishes
+# (.github/workflows/release.yml).
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -36,6 +37,30 @@ set_version() {
 
   [[ "${core}" == *"${from}"* ]] || die "no '${from}' in core/cairn.sh"
   printf '%s\n' "${core/"${from}"/${to}}" > core/cairn.sh
+}
+
+# bump_requirements <version>
+#
+# Rewrites each `cairn::assert_version <x.y.z> # @next-release` line of a
+# packages/*/index.sh to require <version>, and adds the file to `bumped`. Any
+# other marker would ship a stale requirement, so it stops the release.
+bump_requirements() {
+  local marked="^([[:space:]]*cairn::assert_version) ${number}\.${number}\.${number} # @next-release$"
+  local file line content
+
+  while IFS= read -r file; do
+    content=""
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+      [[ "${line}" =~ ${marked} ]] && line="${BASH_REMATCH[1]} ${1}"
+      content+="${line}"$'\n'
+    done < "${file}"
+    printf '%s' "${content}" > "${file}"
+    bumped+=("${file}")
+  done < <(git grep -l -F '@next-release' -- ':(glob)packages/*/index.sh' || true)
+
+  local left; left="$(git grep -n -F '@next-release' -- packages || true)"
+  [[ -z "${left}" ]] ||
+    die "a '@next-release' marker on a line that isn't 'cairn::assert_version <x.y.z> # @next-release':"$'\n'"${left}"
 }
 
 # date_changelog <version>
@@ -77,12 +102,14 @@ is_newer "${version}" "${current}" || die "${version} is not newer than ${curren
 bin/release-notes Unreleased > /dev/null
 
 # The tree was clean: whatever stops the script before the commit is undone.
-trap 'git checkout -q -- core/cairn.sh CHANGELOG.md' EXIT
+trap 'git checkout -q -- .' EXIT
 set_version "${current}" "${version}"
 date_changelog "${version}"
+bumped=()
+bump_requirements "${version}"
 bin/test
 bin/lint
-git commit -q -m "chore(release): ${version}" -- core/cairn.sh CHANGELOG.md
+git commit -q -m "chore(release): ${version}" -- core/cairn.sh CHANGELOG.md "${bumped[@]}"
 trap - EXIT
 git tag -a "v${version}" -m "v${version}"
 
