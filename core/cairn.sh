@@ -21,6 +21,48 @@ cairn::version() {
     printf '%s\n' "${__CAIRN_VERSION}"
 }
 
+# cairn::assert_version <version>
+#
+# Exits when the core is older than <version>, a MAJOR.MINOR.PATCH.
+cairn::assert_version() {
+    local LOG_CHANNEL="cairn"
+
+    if (( $# != 1 )); then
+        log::error "cairn::assert_version takes one version, got $#"
+        exit 1
+    fi
+
+    if ! __cairn::is_version "$1"; then
+        log::error "'$1' is not a version: expected MAJOR.MINOR.PATCH"
+        exit 1
+    fi
+
+    if __cairn::is_older "${__CAIRN_VERSION}" "$1"; then
+        log::error "cairn ${__CAIRN_VERSION} is too old: ${1} or later is needed"
+        exit 1
+    fi
+}
+
+# Returns 0 when <text> is a MAJOR.MINOR.PATCH, without leading zeros: Bash
+# would read them as octal.
+__cairn::is_version() {
+    local number='(0|[1-9][0-9]*)'
+    [[ "${1}" =~ ^${number}\.${number}\.${number}$ ]]
+}
+
+# Returns 0 when <version> is lower than <other>.
+__cairn::is_older() {
+    local -a left right
+    IFS=. read -ra left <<< "${1}"
+    IFS=. read -ra right <<< "${2}"
+
+    local i
+    for i in 0 1 2; do
+        (( left[i] == right[i] )) || { (( left[i] < right[i] )); return; }
+    done
+    return 1
+}
+
 # ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------

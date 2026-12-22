@@ -4,6 +4,9 @@ Versions of the core and of the official package (`fancy-logger`).
 
 ## [Unreleased]
 
+### Added
+- Core: `cairn::assert_version` exits when the core is older than a version.
+
 ### Changed
 - Core: **breaking:** the `require::` functions move to `cairn::`. The old
   names are gone; `require` itself doesn't change.

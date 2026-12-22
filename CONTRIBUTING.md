@@ -29,9 +29,9 @@ These apply to every change.
 - **The core and the official packages follow
   [docs/packages.md](docs/packages.md)**: loading only defines, functions
   return 1 on failure, a package finds its files from its own location. The
-  core's `require`, `cairn::require`, `cairn::assert_bin` and
-  `cairn::path::register` exit instead, and their docblocks say so: after a missing
-  file or command, nothing is runnable.
+  core's `require`, `cairn::require`, `cairn::path::register`,
+  `cairn::assert_bin` and `cairn::assert_version` exit instead, and their
+  docblocks say so: after a missing file or command, nothing is runnable.
 - **Write every package as if published alone.** Its README, code and tests
   rely only on the core and the packages it `require`s.
 

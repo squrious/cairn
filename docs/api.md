@@ -21,6 +21,7 @@ is private.
   - [`log::format`](#logformat)
 - [Version](#version)
   - [`cairn::version`](#cairnversion)
+  - [`cairn::assert_version`](#cairnassert_version)
 
 ## Loading code
 
@@ -241,3 +242,14 @@ cairn::version
 
 Prints the version of the release the core comes from, such as `0.1.0`. A core
 copied from `main` prints the latest release's version.
+
+### `cairn::assert_version`
+
+```bash
+cairn::assert_version <version>
+```
+
+Checks that the core is at least `<version>`, a `MAJOR.MINOR.PATCH`. A package
+that needs a recent core calls it at its top.
+
+Exits when the core is older.
