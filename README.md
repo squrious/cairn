@@ -18,7 +18,7 @@ Copy the latest release of the core into your project:
 
 ```bash
 mkdir -p lib
-curl -fsSL https://github.com/squrious/cairn/releases/latest/download/cairn.sh -o lib/cairn.sh
+curl -fsSL https://github.com/squrious/cairn.sh/releases/latest/download/cairn.sh -o lib/cairn.sh
 ```
 
 Commit it, and source it from your script: the [Quickstart](#quickstart) shows
@@ -32,7 +32,7 @@ again. For a given version, replace `latest/download` with `download/v0.1.0`.
 ```toml
 # mise.toml
 [tools]
-"github:squrious/cairn" = { version = "latest", asset_pattern = "cairn.sh", bin = "cairn.sh" }
+"github:squrious/cairn.sh" = { version = "latest", asset_pattern = "cairn.sh", bin = "cairn.sh" }
 ```
 
 A script then sources it with:
@@ -113,7 +113,7 @@ their version and URL, and installs them:
 <!-- file: examples/4-fancy-logger/cairn_packages.txt -->
 ```
 # Log lines, colored in a terminal
-fancy-logger 0.1.0 https://github.com/squrious/cairn/releases/download/v{version}/fancy-logger.sh
+fancy-logger 0.1.0 https://github.com/squrious/cairn.sh/releases/download/v{version}/fancy-logger.sh
 ```
 
 ```bash

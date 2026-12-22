@@ -1,2 +1,2 @@
 # Log lines, colored in a terminal
-fancy-logger 0.1.0 https://github.com/squrious/cairn/releases/download/v{version}/fancy-logger.sh
+fancy-logger 0.1.0 https://github.com/squrious/cairn.sh/releases/download/v{version}/fancy-logger.sh

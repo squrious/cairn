@@ -4,6 +4,11 @@ Versions of the core and of the official package (`fancy-logger`).
 
 ## [Unreleased]
 
+### Changed
+- Core: the repository is now `squrious/cairn.sh`. GitHub redirects the old
+  URLs, but update them in your install commands, `mise.toml` and
+  `cairn_packages.txt`.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
@@ -38,6 +43,6 @@ Versions of the core and of the official package (`fancy-logger`).
   `fancy_logger::colors` to color it (on, off, or auto: in a terminal without
   `NO_COLOR`).
 
-[Unreleased]: https://github.com/squrious/cairn/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/squrious/cairn/releases/tag/v0.2.0
-[0.1.0]: https://github.com/squrious/cairn/releases/tag/v0.1.0
+[Unreleased]: https://github.com/squrious/cairn.sh/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/squrious/cairn.sh/releases/tag/v0.2.0
+[0.1.0]: https://github.com/squrious/cairn.sh/releases/tag/v0.1.0

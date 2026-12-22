@@ -12,7 +12,7 @@ In this folder, install the core:
 
 ```bash
 mkdir -p lib
-curl -fsSL https://github.com/squrious/cairn/releases/latest/download/cairn.sh -o lib/cairn.sh
+curl -fsSL https://github.com/squrious/cairn.sh/releases/latest/download/cairn.sh -o lib/cairn.sh
 ```
 
 Then run the script:

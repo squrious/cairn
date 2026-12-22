@@ -16,7 +16,7 @@ In this folder, install the core, then the package:
 
 ```bash
 mkdir -p lib
-curl -fsSL https://github.com/squrious/cairn/releases/latest/download/cairn.sh -o lib/cairn.sh
+curl -fsSL https://github.com/squrious/cairn.sh/releases/latest/download/cairn.sh -o lib/cairn.sh
 bash lib/cairn.sh install
 ```
 

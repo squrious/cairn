@@ -36,7 +36,7 @@ Declare it in your project's `cairn_packages.txt`, then run
 `bash lib/cairn.sh install`:
 
 ```
-fancy-logger 0.1.0 https://github.com/squrious/cairn/releases/download/v{version}/fancy-logger.sh
+fancy-logger 0.1.0 https://github.com/squrious/cairn.sh/releases/download/v{version}/fancy-logger.sh
 ```
 
 Take the version of your `cairn.sh`: the package doesn't check it.

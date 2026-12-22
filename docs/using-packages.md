@@ -22,7 +22,7 @@ hello/
 <!-- file: examples/4-fancy-logger/cairn_packages.txt -->
 ```
 # Log lines, colored in a terminal
-fancy-logger 0.1.0 https://github.com/squrious/cairn/releases/download/v{version}/fancy-logger.sh
+fancy-logger 0.1.0 https://github.com/squrious/cairn.sh/releases/download/v{version}/fancy-logger.sh
 ```
 
 Each line is a name, a version and a URL, separated by spaces. Blank lines and
