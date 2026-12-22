@@ -4,6 +4,8 @@ Versions of the core and of the official package (`fancy-logger`).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 - Core: `cairn::assert_version` exits when the core is older than a version.
 - Core: external packages. A project lists them in `cairn_packages.txt` (name,
@@ -36,5 +38,6 @@ Versions of the core and of the official package (`fancy-logger`).
   `fancy_logger::colors` to color it (on, off, or auto: in a terminal without
   `NO_COLOR`).
 
-[Unreleased]: https://github.com/squrious/cairn/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/squrious/cairn/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/squrious/cairn/releases/tag/v0.2.0
 [0.1.0]: https://github.com/squrious/cairn/releases/tag/v0.1.0

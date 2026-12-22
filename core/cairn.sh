@@ -21,7 +21,7 @@ __CAIRN_LOADED=$$
 # ---------------------------------------------------------------------------
 
 # Reserved: the latest release's version.
-declare -g __CAIRN_VERSION="0.1.0"
+declare -g __CAIRN_VERSION="0.2.0"
 
 # cairn::version
 #
