@@ -25,6 +25,21 @@ __validator::check_yq() {
 cairn::assert_bin yq
 __validator::check_yq || return 1
 
+# Reserved: how validator::validate_node reads the data into $data, and how each
+# check parses its own copy of it. Through JSON, which leaves no alias, merge or
+# custom tag: yq gives a wrong path to a key that comes from a merge. JSON has no
+# .inf or .nan: they cross it as strings with a `~` in front, and a string that
+# starts with `~` gets a second one.
+# shellcheck disable=SC2016 # $data is yq's
+declare -g __VALIDATOR_READ_DATA='(load_str("/dev/stdin") | from_yaml | explode(.)
+    | with(.. | select(tag == "!!str" and test("^~")); . = "~" + .)
+    | with(.. | select(tag == "!!float" and (tostring | test("^[-+]?\.(inf|Inf|INF|nan|NaN|NAN)$"))); . = "~" + tostring)
+    | @json) as $data'
+# shellcheck disable=SC2016 # $data is yq's
+declare -g __VALIDATOR_DATA='($data | from_yaml
+    | with(.. | select(tag == "!!str" and test("^~[^~]")); . = sub("^~"; "") | . tag = "!!float")
+    | with(.. | select(tag == "!!str" and test("^~~")); . = sub("^~"; "")))'
+
 # validator::eval_constraint <constraint> <data> [path]
 #
 # Prints an error {path, message} when the data breaks the constraint, nothing
@@ -58,13 +73,10 @@ validator::validate_node() {
 
     # The data goes through stdin and the program through a pipe: Linux limits a
     # variable or an argument to 128 KB.
-    # Through JSON, which leaves no alias, merge or custom tag: yq gives a wrong
-    # path to a key that comes from a merge.
-    # shellcheck disable=SC2016 # $data is yq's
-    local read_data='(load_str("/dev/stdin") | from_yaml | explode(.) | @json) as $data' all
+    local all
     printf -v all '%s, ' "${checks[@]}"
     __validator_prefix="${path}" yq --yaml-fix-merge-anchor-to-spec --null-input --from-file <(
-        printf '%s' "${read_data} | [${all%, }] | flatten" '
+        printf '%s' "${__VALIDATOR_READ_DATA} | [${all%, }] | flatten" '
             | with(.[]; .path = (([strenv(__validator_prefix) | select(. != "")] + (.path | map(tostring)) | join(".") | select(. != "")) // "."))
             | (.. style="")'
     ) <<< "${data}" && return 0
@@ -78,7 +90,7 @@ validator::validate_node() {
     local i
     for i in "${!checks[@]}"; do
         yq --yaml-fix-merge-anchor-to-spec --null-input --from-file <(
-            printf '%s' "${read_data} | ${checks[i]}"
+            printf '%s' "${__VALIDATOR_READ_DATA} | ${checks[i]}"
         ) <<< "${data}" &>/dev/null && continue
         log::error "Failed to evaluate constraint '${constraints[i]}' at '${paths[i]}'."
         break
@@ -138,7 +150,7 @@ __validator::build_checks() {
                 _paths+=("${at}")
                 _constraints+=("${given}")
                 _checks+=("(
-                    [\$data | from_yaml ${node} | select(kind == \"map\") | {\"path\": path, \"extra\": (keys | map(tostring) | . - ${given})}]
+                    [${__VALIDATOR_DATA} ${node} | select(kind == \"map\") | {\"path\": path, \"extra\": (keys | map(tostring) | . - ${given})}]
                     | map(select(.extra | length > 0))
                     | map(.path as \$path | .extra[] | {\"path\": \$path + [.], \"message\": $(__validator::message "${message}" "${given}")})
                 )")
@@ -157,7 +169,7 @@ __validator::build_checks() {
                 _paths+=("${at}")
                 _constraints+=("required")
                 _checks+=("(
-                    [\$data | from_yaml ${parent} | select(kind == \"map\") | select(has(${key}) | not) | {\"path\": path}]
+                    [${__VALIDATOR_DATA} ${parent} | select(kind == \"map\") | select(has(${key}) | not) | {\"path\": path}]
                     | map({\"path\": .path + [${key}], \"message\": \"Key is required\"})
                 )")
                 continue
@@ -168,7 +180,7 @@ __validator::build_checks() {
                 _paths+=("${at}")
                 _constraints+=("${type}")
                 _checks+=("(
-                    [\$data | from_yaml ${node} | select(. != null and kind != \"${kind}\") | {\"path\": path}]
+                    [${__VALIDATOR_DATA} ${node} | select(. != null and kind != \"${kind}\") | {\"path\": path}]
                     | map({\"path\": .path, \"message\": \"Should be a ${type}\"})
                 )")
                 continue
@@ -222,7 +234,7 @@ __validator::build_checks() {
         # its own copy of the data. A constant after an empty select() is still
         # printed, so the error is built in a second map().
         _checks+=("(
-            [\$data | from_yaml ${node} | {\"path\": path, \"result\": [${variables}eval(${validate})]}]
+            [${__VALIDATOR_DATA} ${node} | {\"path\": path, \"result\": [${variables}eval(${validate})]}]
             | map(select((.result | length == 1) and (.result[0] == false)))
             | map({\"path\": .path, \"message\": ${message}})
         )")

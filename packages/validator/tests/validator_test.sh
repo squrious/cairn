@@ -319,6 +319,52 @@ function provider_properties() {
     $'items: Value should not be null\nproperties.items: Value should not be null'
 }
 
+# YAML has floats that JSON hasn't: they are values like any other.
+# @data_provider provider_special_floats
+function test_the_float_::1::_is_a_value() {
+  validator::assert_validation_errors "$@"
+}
+
+function provider_special_floats() {
+  bashunit::data_set 'port: .inf' 'properties: {port: {constraints: [not_null]}}'
+  bashunit::data_set 'port: -.inf' 'properties: {port: {constraints: [{enum: [80]}]}}' \
+    "port: Should be one of: '80'"
+  bashunit::data_set 'port: .nan' 'properties: {name: {required: true}, port: {}}' \
+    "name: Key is required"
+  bashunit::data_set '[.inf, null]' 'items: {constraints: [not_null]}' \
+    "1: Value should not be null"
+  bashunit::data_set '{a: .NaN, b: 1}' 'properties: {a: {}}' \
+    "b: Unknown key, should be one of: 'a'"
+  bashunit::data_set '-.Inf' 'constraints: [{validate: tag == "!!float", message: "not a float"}]'
+}
+
+function test_a_special_float_may_come_from_a_merge() {
+  validator::assert_validation_errors $'x: &x {k: .inf}\ny: {<<: *x, j: 1}' \
+    'properties: {x: {}, y: {properties: {k: {constraints: [{enum: [1]}]}}}}' \
+    $'y.j: Unknown key, should be one of: \'k\'\ny.k: Should be one of: \'1\''
+}
+
+# The floats cross JSON as strings with a `~` in front: a string with one stays
+# as written.
+# @data_provider provider_tilde_strings
+function test_the_string_::1::_keeps_its_value() {
+  validator::assert_validation_errors "$@"
+}
+
+function provider_tilde_strings() {
+  bashunit::data_set '"~.inf"' 'constraints: [{enum: ["~.inf"]}, {validate: tag == "!!str", message: "not a string"}]'
+  bashunit::data_set '"~~x"' 'constraints: [{enum: ["~~x"]}]'
+  bashunit::data_set '"~"' 'constraints: [{enum: ["~"]}]'
+  bashunit::data_set '[~, "~"]' 'items: {constraints: [not_null]}' "0: Value should not be null"
+}
+
+# yq reads them, but can't compare them with a number.
+function test_comparing_a_special_float_fails_the_validation() {
+  validator::assert_validation_fails 'port: .inf' \
+    'properties: {port: {constraints: [{validate: . > 0, message: m}]}}' \
+    "Failed to evaluate constraint '{\"validate\":\". > 0\",\"message\":\"m\"}' at 'port'."
+}
+
 # @data_provider provider_null_maps
 function test_a_null_map_skips_its_properties() {
   validator::assert_validation_errors "$@"
