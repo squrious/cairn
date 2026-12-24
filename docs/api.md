@@ -25,6 +25,8 @@ is private.
 - [Version](#version)
   - [`cairn::version`](#cairnversion)
   - [`cairn::assert_version`](#cairnassert_version)
+  - [`cairn::semver::is_valid`](#cairnsemveris_valid)
+  - [`cairn::semver::is_older`](#cairnsemveris_older)
 
 ## Loading code
 
@@ -47,8 +49,9 @@ Loads a file once.
 - A name is looked up in the folders registered with
   [`cairn::path::register`](#cairnpathregister), the last one first:
   `require greet` loads `greet.sh` or `greet/index.sh` from the first folder
-  holding one (both in one folder is an error). `require greet/tests/assertions`
-  loads that one file of the package, and nothing else.
+  holding one (both in one folder is an error).
+  `require greet/bashunit/assertions` loads that one file of the package, and
+  nothing else.
 - The folder of the [external packages](#external-packages) is searched after
   the folders registered by the script.
 - A path starting with `./`, `../` or `/` is relative to the calling file.
@@ -294,3 +297,31 @@ Checks that the core is at least `<version>`, a `MAJOR.MINOR.PATCH`. A package
 that needs a recent core calls it at its top.
 
 Exits when the core is older.
+
+### `cairn::semver::is_valid`
+
+```bash
+cairn::semver::is_valid <text>
+```
+
+Returns 0 when `<text>` is a `MAJOR.MINOR.PATCH` of numbers without leading
+zeros, such as `4.47.1`, and 1 otherwise: `v4.47.1`, `4.47` and `4.47.1-rc1`
+aren't.
+
+### `cairn::semver::is_older`
+
+```bash
+cairn::semver::is_older <version> <other>
+```
+
+Returns 0 when `<version>` is lower than `<other>`, and 1 when it is the same or
+higher. Each number counts on its own: `4.9.0` is older than `4.47.1`.
+
+```bash
+if cairn::semver::is_older "${found}" 4.47.1; then
+    log::error "yq ${found} is too old: 4.47.1 or later is needed"
+fi
+```
+
+Returns 2 and logs an error when either one isn't
+[valid](#cairnsemveris_valid), so a typo isn't taken for "not older".

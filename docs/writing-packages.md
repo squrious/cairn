@@ -166,6 +166,31 @@ function test_greet_reads_the_yq_output() {
 }
 ```
 
+## Share test assertions
+
+Assertions that the tests of other packages can use, such as checks on what
+your functions print, go in `bashunit/`, not `tests/`: a test loads them by
+name, and `tests/` stays the package's own, free to leave out of an archive.
+
+```bash
+# bashunit/assertions.sh
+require greet
+
+# greet::assert_greeted <name> <output>
+#
+# Passes when the output greets the name.
+greet::assert_greeted() {
+    assert_equals "Hello, ${1}!" "${2}"
+}
+```
+
+```bash
+# tests/deploy_test.sh, in a project that uses greet
+require greet/bashunit/assertions
+```
+
+Only `bashunit/` and `tests/` may call bashunit.
+
 ## Publish it
 
 A package is published at any `https://` URL that contains its version.

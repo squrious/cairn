@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: bin/package-archive <package> <output.tar.gz>
+# Writes the official package <package>, as committed at HEAD, to an archive
+# that `cairn.sh install` takes: one <package>/ folder. Its tests/ stay out:
+# only its own tests need them, and other packages' tests load bashunit/.
+# From git, not the working tree, so a release holds what its tag holds.
+
+die() {
+  echo "bin/package-archive: ${1}" >&2
+  exit 1
+}
+
+if (( $# != 2 )); then
+  echo "usage: bin/package-archive <package> <output.tar.gz>" >&2
+  exit 2
+fi
+
+name="${1}" output="${2}"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# git -C reads -o from the root.
+[[ "${output}" == /* ]] || output="${PWD}/${output}"
+
+git -C "${root}" cat-file -e "HEAD:packages/${name}/index.sh" 2>/dev/null ||
+  die "no package '${name}' at HEAD"
+
+git -C "${root}" archive --format=tar.gz --prefix="${name}/" -o "${output}" \
+  "HEAD:packages/${name}" ':(exclude)tests'

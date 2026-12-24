@@ -34,6 +34,7 @@ jobs:
           mkdir dist
           cp core/cairn.sh dist/cairn.sh
           cp packages/fancy-logger/index.sh dist/fancy-logger.sh
+          bin/package-archive validator dist/validator.tar.gz
           bin/release-notes "${TAG#v}" > notes.md
       - name: Publish the release
         env:

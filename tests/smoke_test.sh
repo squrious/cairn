@@ -37,7 +37,9 @@ function __smoke_test::require_target() {
 }
 
 # Prints one `<file>: <reason>` line per way a package's files depend on
-# something they don't declare: every *.sh outside tests/, and tests/*.sh.
+# something they don't declare: its code, every *.sh outside tests/ and
+# bashunit/, and its test files, tests/*.sh and bashunit/*.sh. bashunit/ holds
+# the assertions that other packages' tests load.
 function __smoke_test::violations() {
   local pkg_dir="${1%/}"
   local own; own="$(basename "${pkg_dir}")"
@@ -47,7 +49,8 @@ function __smoke_test::violations() {
   # A `<pkg>/<path>` target loads one file, not the package: it declares no
   # namespace.
   local -a code_files
-  mapfile -t code_files < <(find "${pkg_dir}" -path "${pkg_dir}/tests" -prune -o -type f -name '*.sh' -print | sort)
+  mapfile -t code_files < <(find "${pkg_dir}" \( -path "${pkg_dir}/tests" -o -path "${pkg_dir}/bashunit" \) -prune \
+    -o -type f -name '*.sh' -print | sort)
   local -A src_declared=()
   local file line word
   for file in "${code_files[@]}"; do
@@ -64,10 +67,10 @@ function __smoke_test::violations() {
   local -A always=([log]=1 [cairn]=1 ["${own}"]=1)
   local kind rest namespace pkg shown
   local -A declared called problems
-  for file in "${code_files[@]}" "${pkg_dir}"/tests/*.sh; do
+  for file in "${code_files[@]}" "${pkg_dir}"/tests/*.sh "${pkg_dir}"/bashunit/*.sh; do
     [[ -f "${file}" ]] || continue
     kind=src
-    [[ "${file}" == "${pkg_dir}"/tests/* ]] && kind=tests
+    [[ "${file}" == "${pkg_dir}"/tests/* || "${file}" == "${pkg_dir}"/bashunit/* ]] && kind=tests
 
     declared=() called=() problems=()
     # The test runner's own namespace.
@@ -138,6 +141,13 @@ function test_fancy_logger_defines_its_public_functions() {
   assert_package_defines "fancy-logger" \
     fancy_logger::colors \
     log::format
+}
+
+function test_validator_defines_its_public_functions() {
+  assert_package_defines "validator" \
+    validator::validate_node \
+    validator::is_valid \
+    validator::eval_constraint
 }
 
 # A package without an index.sh would fail at `require` with a "not found" error
@@ -233,6 +243,30 @@ function test_violations_reads_code_in_any_folder_but_tests() {
 
   # Only tests/*.sh are test files: a script deeper in tests/ is not read.
   assert_equals "${dir}/lib/deep/x.sh: calls 'other::' without requiring it" \
+    "$(__smoke_test::violations "${dir}")"
+}
+
+function test_violations_lets_a_bashunit_file_call_bashunit_and_other_assertions() {
+  local dir
+  dir="$(__smoke_test::fixture_package 'fixture::run() { :; }')"
+  __smoke_test::fixture_file "${dir}" bashunit/assertions.sh \
+    'require fixture' \
+    'require other/bashunit/assertions' \
+    'fixture::assert_ran() {' \
+    '  other::assert_x' \
+    '  bashunit::assertion_passed' \
+    '}'
+
+  assert_empty "$(__smoke_test::violations "${dir}")"
+}
+
+function test_violations_reports_a_bashunit_call_in_code() {
+  local dir
+  dir="$(__smoke_test::fixture_package 'fixture::run() { bashunit::fail; }')"
+  __smoke_test::fixture_file "${dir}" bashunit/deep/x.sh 'other::fn'
+
+  # Only bashunit/*.sh are test files: a script deeper in bashunit/ is not read.
+  assert_equals "${dir}/index.sh: calls 'bashunit::' without requiring it" \
     "$(__smoke_test::violations "${dir}")"
 }
 

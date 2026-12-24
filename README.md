@@ -128,6 +128,7 @@ The official packages:
 
 - [`fancy-logger`](packages/fancy-logger): bracketed log lines, colored in a
   terminal.
+- [`validator`](packages/validator): checks a YAML document against a schema.
 
 ## Logging (optional)
 

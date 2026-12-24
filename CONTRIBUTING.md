@@ -66,11 +66,14 @@ own, under `# shellcheck disable=SC2034 # read by log::log`.
 
 `tests/smoke_test.sh` reads every package's files and fails when one calls a
 namespace it doesn't `require`, reads the test bootstrap's `PROJECT_DIR`, or
-`require`s an absolute path or one with a `..` segment.
+`require`s an absolute path or one with a `..` segment. Only `tests/` and
+`bashunit/` may call `bashunit::`.
 
 ## Tests
 
 - The core and every package have bashunit tests under their own `tests/`.
+  Assertions that other packages' tests load go in the package's `bashunit/`:
+  a release leaves `tests/` out of a package's archive.
 - Run `bin/test` (all) or `bin/test <path>…`. A bare package name stands for
   `packages/<name>/tests`, and `core` for `core/tests`.
 - A test file that needs a real command of the host, such as `curl`, `tar`,
@@ -99,9 +102,9 @@ namespace it doesn't `require`, reads the test bootstrap's `PROJECT_DIR`, or
 
 ## Tooling
 
-Dev tools (`shellcheck`, `bashunit`) are pinned with
-[mise](https://mise.jdx.dev/) in `mise.toml`: run `mise trust && mise install`
-once per checkout.
+Dev tools (`shellcheck`, `bashunit`, and `yq` for the validator's tests) are
+pinned with [mise](https://mise.jdx.dev/) in `mise.toml`: run
+`mise trust && mise install` once per checkout.
 
 Run `bin/lint [path…]` (shellcheck) on the files you change; every shell file
 must stay clean. To try another version of a tool for one run:
@@ -126,7 +129,7 @@ change.
 
 ## Versioning and releases
 
-The core and the official package (`fancy-logger`) share one
+The core and the official packages (`fancy-logger`, `validator`) share one
 [semver](https://semver.org/) version, tagged `v<version>`: `fancy-logger`
 depends on the arguments of `log::format`, so one tag catches a change that
 breaks it. The public API is everything not prefixed with `__`. While the major
@@ -134,6 +137,19 @@ version is 0, the API may change between minor versions.
 
 `__CAIRN_VERSION`, in `core/cairn.sh`, is the latest release's version: only a
 release commit changes it.
+
+An official package that starts to need an unreleased change of the core can't
+name the release that will have it: its number is chosen when releasing, and
+the core says the previous one until then. Its `index.sh` marks its core
+requirement instead, with the latest release's version:
+
+```bash
+cairn::assert_version 0.2.0 # @next-release
+```
+
+The check runs as written until the release, which rewrites the line to
+`cairn::assert_version <new version>`. A marker anywhere else under `packages/`
+stops the release.
 
 `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/).
 Entries name the package (`fancy-logger: …`) or `Core: …`.
@@ -143,14 +159,15 @@ release.
 Only the user releases, never an agent. On an up-to-date `main` whose CI
 passed:
 
-1. `bin/release 0.2.0` sets the version, dates the changelog, runs the tests
-   and the lint, commits and tags.
+1. `bin/release 0.2.0` sets the version, dates the changelog, bumps the
+   marked core requirements, runs the tests and the lint, commits and tags.
 2. Check the commit (`git show`), then
    `git push --atomic origin main v0.2.0`.
 
 The tag starts `.github/workflows/release.yml`: it runs the CI, then publishes
-the release with its changelog section, `cairn.sh` and `fancy-logger.sh`, the
-files the install URLs download. If the CI fails, nothing is published: fix it
+the release with its changelog section, `cairn.sh`, `fancy-logger.sh` and
+`validator.tar.gz`, the files the install URLs download. `bin/package-archive`
+builds a package's archive from the tagged commit. If the CI fails, nothing is published: fix it
 on `main` and move the tag there.
 
 Working with a coding agent? [AGENTS.md](AGENTS.md) adds the rules it follows.

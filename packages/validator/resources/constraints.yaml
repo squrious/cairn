@@ -1,0 +1,67 @@
+# A built-in that takes an argument says what it must be in `args`, for the
+# error, and checks it in `check_args` when the schema is read, so that a mistake
+# shows even where the data has nothing to check. Both see it as $args, as
+# written in the schema, and the message holds it as {args}.
+#
+# In yq, `and` and `or` bind looser than `|`: wrap a piped operand in
+# parentheses. `check_args` must give false rather than fail: a failure reads as
+# an invalid schema.
+not_null:
+  validate: . != null
+  message: "Value should not be null"
+enum:
+  args: a list of arguments
+  check_args: ($args | tag) == "!!seq" and ($args | length) > 0
+  # Not `==`: yq would read an argument as a pattern.
+  validate: (. == null) or (([.] - $args | length) == 0)
+  message: "Should be one of: {args}"
+exactly_one_of:
+  args: a list of arguments
+  check_args: ($args | tag) == "!!seq" and ($args | length) > 0
+  validate: |
+    ($args - [select(kind == "map") | keys | .[]] | length) == ($args | length) - 1
+  message: "Exactly one is required: {args}"
+type:
+  args: "a type name, or a list of them: string, integer, number, boolean, map, list"
+  # The names here and in `validate` are the same.
+  check_args: |
+    ([$args] | flatten | length > 0)
+      and ([$args] | flatten | . - ["string", "integer", "number", "boolean", "map", "list"] | length == 0)
+  validate: |
+    tag as $tag
+    | {"string": ["!!str"], "integer": ["!!int"], "number": ["!!int", "!!float"],
+       "boolean": ["!!bool"], "map": ["!!map"], "list": ["!!seq"]} as $tags
+    | ["!!null"] + [[$args] | flatten | .[] as $name | $tags | .[$name] | .[]]
+    | any_c(. == $tag)
+  message: "Should be of type: {args}"
+# Characters for a string, items for a list, keys for a map.
+min_length:
+  args: an integer, 0 or more
+  check_args: ($args | tag) == "!!int" and $args >= 0
+  validate: |
+    [(select(tag == "!!str") | split("")), select(kind != "scalar")] | all_c(length >= $args)
+  message: "Length should be at least {args}"
+max_length:
+  args: an integer, 0 or more
+  check_args: ($args | tag) == "!!int" and $args >= 0
+  validate: |
+    [(select(tag == "!!str") | split("")), select(kind != "scalar")] | all_c(length <= $args)
+  message: "Length should be at most {args}"
+min:
+  args: a number
+  check_args: ($args | tag) == "!!int" or ($args | tag) == "!!float"
+  validate: |
+    [select(tag == "!!int" or tag == "!!float")] | all_c(. >= $args)
+  message: "Should be at least {args}"
+max:
+  args: a number
+  check_args: ($args | tag) == "!!int" or ($args | tag) == "!!float"
+  validate: |
+    [select(tag == "!!int" or tag == "!!float")] | all_c(. <= $args)
+  message: "Should be at most {args}"
+pattern:
+  args: a regular expression
+  check_args: ($args | tag) == "!!str"
+  validate: |
+    [select(tag == "!!str")] | all_c(test($args))
+  message: "Should match {args}"
