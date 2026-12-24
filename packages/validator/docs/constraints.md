@@ -118,16 +118,9 @@ The constraint fails when the expression gives `false`, and only then: null, no
 result or several results pass. An expression that yq can't run is an error of
 the call, not of the data.
 
-yq can't compare `.inf`, `-.inf` or `.nan` with a number: `. > 0` on one of them
-is such an error. To refuse them instead, check the value first:
-
-```yaml
-properties:
-  port:
-    constraints:
-      - validate: (tostring | test("(?i)^[-+]?\.(inf|nan)$") | not) and . > 0
-        message: "port must be positive"
-```
+`.inf`, `-.inf` and `.nan` compare as numbers: `.inf > 0` is true, and `.nan`
+is neither more nor less than anything. In an expression, they read as Go writes
+them, whatever their YAML spelling: `tostring` gives `inf`, `-inf` or `nan`.
 
 Each expression runs on its own copy of the data, so it can't change what the
 next one sees.

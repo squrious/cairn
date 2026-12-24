@@ -25,20 +25,24 @@ __validator::check_yq() {
 cairn::assert_bin yq
 __validator::check_yq || return 1
 
+# Reserved: what goes through JSON, the data and the arguments of the built-ins,
+# is encoded before and decoded after. JSON has no .inf or .nan: they cross it as
+# strings with a `~` in front, and a string that starts with `~` gets a second
+# one. They come back as Go writes them (`inf`, `-inf`, `nan`), the only text yq
+# can compare with a number, and the same for every YAML spelling.
+# __VALIDATOR_SPECIAL_FLOAT selects them, for the errors that show a constraint too.
+declare -g __VALIDATOR_SPECIAL_FLOAT='tag == "!!float" and (tostring | test("^[-+]?\.(inf|Inf|INF|nan|NaN|NAN)$"))'
+declare -g __VALIDATOR_ENCODE='with(.. | select(tag == "!!str" and test("^~")); . = "~" + .)
+    | with(.. | select('"${__VALIDATOR_SPECIAL_FLOAT}"');
+        . = "~" + (tostring | downcase | sub("^\+"; "") | sub("\."; "")))'
+declare -g __VALIDATOR_DECODE='with(.. | select(tag == "!!str" and test("^~[^~]")); . = sub("^~"; "") | . tag = "!!float")
+    | with(.. | select(tag == "!!str" and test("^~~")); . = sub("^~"; ""))'
+
 # Reserved: how validator::validate_node reads the data into $data, and how each
 # check parses its own copy of it. Through JSON, which leaves no alias, merge or
-# custom tag: yq gives a wrong path to a key that comes from a merge. JSON has no
-# .inf or .nan: they cross it as strings with a `~` in front, and a string that
-# starts with `~` gets a second one.
-# shellcheck disable=SC2016 # $data is yq's
-declare -g __VALIDATOR_READ_DATA='(load_str("/dev/stdin") | from_yaml | explode(.)
-    | with(.. | select(tag == "!!str" and test("^~")); . = "~" + .)
-    | with(.. | select(tag == "!!float" and (tostring | test("^[-+]?\.(inf|Inf|INF|nan|NaN|NAN)$"))); . = "~" + tostring)
-    | @json) as $data'
-# shellcheck disable=SC2016 # $data is yq's
-declare -g __VALIDATOR_DATA='($data | from_yaml
-    | with(.. | select(tag == "!!str" and test("^~[^~]")); . = sub("^~"; "") | . tag = "!!float")
-    | with(.. | select(tag == "!!str" and test("^~~")); . = sub("^~"; "")))'
+# custom tag: yq gives a wrong path to a key that comes from a merge.
+declare -g __VALIDATOR_READ_DATA="(load_str(\"/dev/stdin\") | from_yaml | explode(.) | ${__VALIDATOR_ENCODE} | @json) as \$data"
+declare -g __VALIDATOR_DATA="(\$data | from_yaml | ${__VALIDATOR_DECODE})"
 
 # validator::eval_constraint <constraint> <data> [path]
 #
@@ -211,6 +215,7 @@ __validator::build_checks() {
 
                     return 1
                 fi
+                args="(${args} | ${__VALIDATOR_DECODE})"
                 variables="${args} as \$args | "
                 message="$(__validator::message "${message}" "${args}")"
             elif [[ -n "${args}" && "${args}" != null ]]; then
@@ -321,8 +326,9 @@ __validator::flatten_schema() {
             .parts = (.given | to_entries | map(select(.key != "message"))))
         | with(.[] | select(.parts | length > 1); .type = "several")
         | with(.[] | select(.type == "!!map") | select(.parts | length == 1) | select(.parts[0].key != "validate");
-            .name = (.parts[0].key | tostring | @json) | .args = (.parts[0].value | @json))
-        | with(.[]; .given |= @json)
+            .name = (.parts[0].key | tostring | @json) | .args = (.parts[0].value | '"${__VALIDATOR_ENCODE}"' | @json))
+        # Shown as written: a special float as a string, which JSON has.
+        | with(.[]; .given |= (with(.. | select('"${__VALIDATOR_SPECIAL_FLOAT}"'); . tag = "!!str") | @json))
 
         | (env(builtins) | to_entries | map({
             "steps": "", "name": (.key | @json), "args": "",

@@ -358,11 +358,50 @@ function provider_tilde_strings() {
   bashunit::data_set '[~, "~"]' 'items: {constraints: [not_null]}' "0: Value should not be null"
 }
 
-# yq reads them, but can't compare them with a number.
-function test_comparing_a_special_float_fails_the_validation() {
-  validator::assert_validation_fails 'port: .inf' \
-    'properties: {port: {constraints: [{validate: . > 0, message: m}]}}' \
-    "Failed to evaluate constraint '{\"validate\":\". > 0\",\"message\":\"m\"}' at 'port'."
+# They compare as numbers, and read as Go writes them.
+# @data_provider provider_special_float_comparisons
+function test_the_float_::1::_compares_as_a_number() {
+  validator::assert_validation_errors "$@"
+}
+
+function provider_special_float_comparisons() {
+  local schema='constraints: [{validate: . > 0, message: "not positive"}]'
+
+  bashunit::data_set '.inf' "${schema}"
+  bashunit::data_set '-.inf' "${schema}" ".: not positive"
+  bashunit::data_set '.nan' "${schema}" ".: not positive"
+  bashunit::data_set '.nan' 'constraints: [{validate: . <= 0, message: "positive"}]' ".: positive"
+  bashunit::data_set '-.Inf' 'constraints: [{validate: tostring == "-inf", message: m}]'
+  bashunit::data_set '+.inf' 'constraints: [{validate: tostring == "inf", message: m}]'
+  bashunit::data_set '.NaN' 'constraints: [{validate: tostring == "nan", message: m}]'
+}
+
+# The arguments of a built-in cross JSON the same way.
+# @data_provider provider_special_float_arguments
+function test_an_argument_may_hold_the_float_::2::() {
+  validator::assert_validation_errors "$@"
+}
+
+function provider_special_float_arguments() {
+  bashunit::data_set '.inf' 'constraints: [{enum: [.inf]}]'
+  bashunit::data_set '.NaN' 'constraints: [{enum: [.nan]}]'
+  bashunit::data_set '-.inf' 'constraints: [{enum: [.inf]}]' ".: Should be one of: 'inf'"
+  bashunit::data_set '"~inf"' 'constraints: [{enum: [.inf]}]' ".: Should be one of: 'inf'"
+  bashunit::data_set '.inf' 'constraints: [{enum: ["~inf"]}]' ".: Should be one of: '~inf'"
+  bashunit::data_set '"~x"' 'constraints: [{enum: ["~x"]}]'
+}
+
+# As written: neither encoded nor decoded.
+# @data_provider provider_constraints_shown_in_errors
+function test_an_error_shows_the_constraint_::1::_as_written() {
+  validator::assert_validation_fails 'x' "$@"
+}
+
+function provider_constraints_shown_in_errors() {
+  bashunit::data_set 'constraints: [{enum: [.inf, -.Inf], not_null: }]' \
+    "Several constraints in one item of the list: '{\"enum\":[\".inf\",\"-.Inf\"],\"not_null\":null}'."
+  bashunit::data_set 'constraints: [{enum: ["~y"], not_null: }]' \
+    "Several constraints in one item of the list: '{\"enum\":[\"~y\"],\"not_null\":null}'."
 }
 
 # @data_provider provider_null_maps
