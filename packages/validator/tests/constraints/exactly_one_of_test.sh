@@ -30,7 +30,13 @@ function provider_values() {
   bashunit::data_set '[from]' "${schema}" "${error}"
 }
 
+# @data_provider provider_wrong_arguments
 function test_exactly_one_of_needs_a_list_of_arguments() {
-  validator::assert_validation_fails '{from: 1}' 'constraints: [exactly_one_of]' \
-    "Constraint 'exactly_one_of' needs a list of arguments."
+  validator::assert_validation_fails '{from: 1}' "${1}" "Constraint 'exactly_one_of' needs a list of arguments."
+}
+
+function provider_wrong_arguments() {
+  bashunit::data_set 'constraints: [exactly_one_of]'
+  bashunit::data_set 'constraints: [{exactly_one_of: from}]'
+  bashunit::data_set 'constraints: [{exactly_one_of: []}]'
 }

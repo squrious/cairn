@@ -24,9 +24,9 @@ function provider_values() {
   bashunit::data_set '"acc*"' "${schema}" "${error}"
   bashunit::data_set 'nope' 'constraints: [{enum: ["*"]}]' ".: Should be one of: '*'"
 
-  # Types count.
+  # Types count, and only strings are quoted in the message.
   bashunit::data_set '1' 'constraints: [{enum: [1, 2]}]'
-  bashunit::data_set '"1"' 'constraints: [{enum: [1, 2]}]' ".: Should be one of: '1', '2'"
+  bashunit::data_set '"1"' 'constraints: [{enum: [1, 2]}]' ".: Should be one of: 1, 2"
 
   # Null is up to not_null.
   bashunit::data_set 'null' "${schema}"
@@ -43,4 +43,7 @@ function provider_wrong_arguments() {
   bashunit::data_set 'constraints: [{enum: }]'
   bashunit::data_set 'constraints: [{enum: a}]'
   bashunit::data_set 'constraints: [{enum: []}]'
+  bashunit::data_set 'constraints: [{enum: {a: 1}}]'
+  # Even when the data has nothing to check there.
+  bashunit::data_set 'properties: {a: {constraints: [{enum: a}]}}'
 }

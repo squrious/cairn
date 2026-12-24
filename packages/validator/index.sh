@@ -115,7 +115,9 @@ __validator::build_checks() {
     rows="$(__validator::flatten_schema "${4}")" || return 1
 
     # The built-ins, by name. Names are JSON strings here, quotes included.
-    local -A traits=() expressions=() messages=()
+    # `needs` says what the argument must be, and is empty for a built-in that
+    # takes none.
+    local -A needs=() expressions=() messages=()
 
     local steps name args validate message given type
     while IFS= read -r steps && IFS= read -r name && IFS= read -r args \
@@ -142,7 +144,7 @@ __validator::build_checks() {
 
         case "${type}" in
             built-in)
-                traits["${name}"]="${given}"
+                needs["${name}"]="${given}"
                 expressions["${name}"]="${validate}"
                 messages["${name}"]="${message}"
                 continue
@@ -194,6 +196,7 @@ __validator::build_checks() {
             constraints) log::error "'constraints' must be a list, not '${given}'."; return 1 ;;
             required | allow_extra_keys) log::error "'${type}' must be true or false, not '${given}'."; return 1 ;;
             several) log::error "Several constraints in one item of the list: '${given}'."; return 1 ;;
+            "wrong arguments") log::error "Constraint '${name:1:-1}' needs ${needs["${name}"]}."; return 1 ;;
             both) log::error "The schema of '${at}' has both 'items' and 'properties'."; return 1 ;;
             "unknown key") log::error "The schema of '${at}' has an unknown key: '${given:1:-1}'."; return 1 ;;
         esac
@@ -209,12 +212,8 @@ __validator::build_checks() {
             validate="${expressions["${name}"]}"
             [[ -n "${message}" ]] || message="${messages["${name}"]}"
 
-            if [[ "${traits["${name}"]}" == *args* ]]; then
-                if [[ "${args}" != "["?*"]" ]]; then
-                    log::error "Constraint '${label}' needs a list of arguments."
-
-                    return 1
-                fi
+            # flatten_schema has checked the arguments of a built-in that takes some.
+            if [[ -n "${needs["${name}"]}" ]]; then
                 args="(${args} | ${__VALIDATOR_DECODE})"
                 variables="${args} as \$args | "
                 message="$(__validator::message "${message}" "${args}")"
@@ -246,9 +245,12 @@ __validator::build_checks() {
     done <<< "${rows}"
 }
 
-# Prints the yq expression of a message, with the arguments in place of {args}.
+# Prints the yq expression of a message, with the arguments in place of {args}:
+# one value, or the items of a list, separated by `, `. Only strings are quoted,
+# so that `1` and `'1'` differ.
 __validator::message() {
-    printf '%s' "(${1} | split(\"{args}\") | join(${2} | map(\"'\" + tostring + \"'\") | join(\", \")))"
+    printf '%s' "(${1} | split(\"{args}\") | join(${2} | [.] | flatten
+        | ((.[] | select(tag == \"!!str\")) |= (\"'\" + . + \"'\")) | map(tostring) | join(\", \")))"
 }
 
 # Prints the built-ins, then the constraints of each schema node, as rows of 7
@@ -259,10 +261,11 @@ __validator::message() {
 # $(…) drops trailing empty lines.
 #
 # Other rows have their own word in place of the tag: `built-in` (what is given
-# is its traits), `exists` (the node is required), `map` (it has properties),
-# `list` (it has items), `both`, `keys` (the only keys it may have),
-# `unknown key`, `several` (constraints in one item), and for a value of the wrong
-# kind, `schema` or the key of the schema that holds it.
+# is what its argument must be, as text, or empty), `exists` (the node is
+# required), `map` (it has properties), `list` (it has items), `both`, `keys`
+# (the only keys it may have), `unknown key`, `several` (constraints in one
+# item), `wrong arguments` (to a built-in), and for a value of the wrong kind,
+# `schema` or the key of the schema that holds it.
 __validator::flatten_schema() {
     local schema="${1}"
 
@@ -278,7 +281,8 @@ __validator::flatten_schema() {
     # nodes that select() dropped), and with() is what handles them one by one.
     # shellcheck disable=SC2016 # yq's variables
     builtins="${builtins}" yq --yaml-fix-merge-anchor-to-spec '
-        explode(.)
+        env(builtins) as $builtins
+        | explode(.)
         | [
             ..
             | (path | map(tostring | @json) | join("\t")) as $steps
@@ -326,14 +330,30 @@ __validator::flatten_schema() {
             .parts = (.given | to_entries | map(select(.key != "message"))))
         | with(.[] | select(.parts | length > 1); .type = "several")
         | with(.[] | select(.type == "!!map") | select(.parts | length == 1) | select(.parts[0].key != "validate");
-            .name = (.parts[0].key | tostring | @json) | .args = (.parts[0].value | '"${__VALIDATOR_ENCODE}"' | @json))
+            .name = (.parts[0].key | tostring | @json) | .args = (.parts[0].value | '"${__VALIDATOR_ENCODE}"' | @json)
+            | .builtin = (.parts[0].key | tostring) | .arguments = (.args | from_yaml | '"${__VALIDATOR_DECODE}"'))
+        | with(.[] | select(.type == "!!str"); .builtin = .given)
+
+        # The arguments of a built-in that takes some, run through its
+        # check_args, as `validate` sees them: decoded from their JSON, as the
+        # encoding changed the node itself. Not in build_checks: it would take
+        # a yq process each.
+        # has() first: .[$name] would read `enu*` as a pattern.
+        | with(.[] | select(.builtin != null) | select(.builtin as $name | $builtins | has($name));
+            .builtin as $name | .needs = ($builtins | .[$name] | .args))
+        | with(.[] | select(.needs != null) | select(.arguments == null);
+            .type = "wrong arguments")
+        | with(.[] | select(.needs != null) | select(.arguments != null);
+            .builtin as $name | .arguments as $args
+            | .valid = ([eval($builtins | .[$name] | .check_args)] | (length == 1 and .[0] == true)))
+        | with(.[] | select(.valid == false); .type = "wrong arguments")
         # Shown as written: a special float as a string, which JSON has.
         | with(.[]; .given |= (with(.. | select('"${__VALIDATOR_SPECIAL_FLOAT}"'); . tag = "!!str") | @json))
 
-        | (env(builtins) | to_entries | map({
+        | ($builtins | to_entries | map({
             "steps": "", "name": (.key | @json), "args": "",
             "validate": (.value.validate | @json), "message": (.value.message | @json),
-            "given": (.value | keys | join(" ")), "type": "built-in"
+            "given": (.value.args // ""), "type": "built-in"
         })) + .
         | .[]
         | [.steps, .name, .args, .validate, .message, .given, .type]

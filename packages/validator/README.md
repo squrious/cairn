@@ -63,8 +63,8 @@ A node of the schema describes a value of the data. All its keys are optional:
   list. The default is `false`, or `true` for a node without `properties`. It
   holds for its node only, not for the children.
 - `constraints`: a list of checks on the value: a built-in (`not_null`,
-  `enum: [tcp, udp]`…) or your own yq expression with its message. They are all
-  in [docs/constraints.md](docs/constraints.md).
+  `type: integer`, `enum: [tcp, udp]`…) or your own yq expression with its
+  message. They are all in [docs/constraints.md](docs/constraints.md).
 - `x-…`: anything you like. The validator ignores it, which leaves a place for
   the nodes you reuse with a YAML alias.
 

@@ -194,6 +194,8 @@ function provider_messages() {
   bashunit::data_set 'tcp' "${schema}"
   bashunit::data_set 'null' "${schema}" ".: say which protocol to use"
   bashunit::data_set 'icmp' "${schema}" ".: unsupported, use 'tcp', 'udp'"
+  # One argument, not a list.
+  bashunit::data_set 'ab' 'constraints: [{min_length: 3, message: "{args} or more"}]' ".: 3 or more"
   # The order of the keys doesn't matter.
   bashunit::data_set 'b' 'constraints: [{message: m, enum: [a]}]' ".: m"
   # An empty message is no message.
@@ -212,6 +214,7 @@ function test_a_message_does_not_hide_wrong_arguments() {
 function provider_wrong_arguments_with_a_message() {
   bashunit::data_set 'constraints: [{enum: , message: m}]' "Constraint 'enum' needs a list of arguments."
   bashunit::data_set 'constraints: [{not_null: [a], message: m}]' "Constraint 'not_null' takes no arguments."
+  bashunit::data_set 'constraints: [{min_length: a, message: m}]' "Constraint 'min_length' needs an integer, 0 or more."
 }
 
 function test_a_message_is_printed_as_written() {
@@ -328,7 +331,7 @@ function test_the_float_::1::_is_a_value() {
 function provider_special_floats() {
   bashunit::data_set 'port: .inf' 'properties: {port: {constraints: [not_null]}}'
   bashunit::data_set 'port: -.inf' 'properties: {port: {constraints: [{enum: [80]}]}}' \
-    "port: Should be one of: '80'"
+    "port: Should be one of: 80"
   bashunit::data_set 'port: .nan' 'properties: {name: {required: true}, port: {}}' \
     "name: Key is required"
   bashunit::data_set '[.inf, null]' 'items: {constraints: [not_null]}' \
@@ -341,7 +344,7 @@ function provider_special_floats() {
 function test_a_special_float_may_come_from_a_merge() {
   validator::assert_validation_errors $'x: &x {k: .inf}\ny: {<<: *x, j: 1}' \
     'properties: {x: {}, y: {properties: {k: {constraints: [{enum: [1]}]}}}}' \
-    $'y.j: Unknown key, should be one of: \'k\'\ny.k: Should be one of: \'1\''
+    $'y.j: Unknown key, should be one of: \'k\'\ny.k: Should be one of: 1'
 }
 
 # The floats cross JSON as strings with a `~` in front: a string with one stays
@@ -385,8 +388,8 @@ function test_an_argument_may_hold_the_float_::2::() {
 function provider_special_float_arguments() {
   bashunit::data_set '.inf' 'constraints: [{enum: [.inf]}]'
   bashunit::data_set '.NaN' 'constraints: [{enum: [.nan]}]'
-  bashunit::data_set '-.inf' 'constraints: [{enum: [.inf]}]' ".: Should be one of: 'inf'"
-  bashunit::data_set '"~inf"' 'constraints: [{enum: [.inf]}]' ".: Should be one of: 'inf'"
+  bashunit::data_set '-.inf' 'constraints: [{enum: [.inf]}]' ".: Should be one of: inf"
+  bashunit::data_set '"~inf"' 'constraints: [{enum: [.inf]}]' ".: Should be one of: inf"
   bashunit::data_set '.inf' 'constraints: [{enum: ["~inf"]}]' ".: Should be one of: '~inf'"
   bashunit::data_set '"~x"' 'constraints: [{enum: ["~x"]}]'
 }
@@ -513,8 +516,8 @@ function provider_items() {
   bashunit::data_set 'ports: [80, 443]' "${schema}"
   bashunit::data_set 'ports: [80, null, 22, 23]' "${schema}" \
     "ports.1: Value should not be null
-ports.2: Should be one of: '80', '443'
-ports.3: Should be one of: '80', '443'"
+ports.2: Should be one of: 80, 443
+ports.3: Should be one of: 80, 443"
 
   # An empty, null or missing list has no elements to check.
   bashunit::data_set 'ports: []' "${schema}"
@@ -524,8 +527,8 @@ ports.3: Should be one of: '80', '443'"
   # Nested.
   bashunit::data_set '[[1, a], [b], c]' 'items: {items: {constraints: [{enum: [1]}]}}' \
     "2: Should be a list
-0.1: Should be one of: '1'
-1.0: Should be one of: '1'"
+0.1: Should be one of: 1
+1.0: Should be one of: 1"
 
   # Maps.
   schema='items:

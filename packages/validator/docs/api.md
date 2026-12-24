@@ -99,7 +99,7 @@ each, in order. Without `[expected]`, the data must be valid. Also fails when th
 validation can't run.
 
 ```bash
-validator::assert_validation_errors 'port: 22' "${schema}" "port: Should be one of: '80', '443'"
+validator::assert_validation_errors 'port: 22' "${schema}" "port: Should be one of: 80, 443"
 ```
 
 ### `validator::assert_errors_contains`
